@@ -82,6 +82,12 @@ BASE_CASES = [
     ("青花瓷", "mb-yuyake-cpop", "cjk"),
     ("tamally maak", "mb-tamally-maak", "arabic"),
     ("تملي معاك", "mb-tamally-maak", "arabic"),
+    ("Chuttamalle", "mb-chuttamalle", "indian-native"),
+    ("Mersal Arasan", "mb-mersal-arasan", "indian-native"),
+    ("Lemon Yonezu", "mb-lemon-yonezu", "cjk"),
+    ("Dynamite BTS", "mb-dynamite-bts", "cjk"),
+    ("Huberman Lab sleep episode", "mb-pod-huberman", "podcast"),
+    ("நான் ready தான்", "mb-naa-ready", "indian-native"),
 ]
 
 # Expand systematically with realistic suffixes ("mp3", "song", "lyrics", "full", uppercase, artist hints) to 320+ queries

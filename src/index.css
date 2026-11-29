@@ -42,6 +42,52 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+.theme-light {
+  color: #0f172a;
+}
+.theme-light header,
+.theme-light footer {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  color: #0f172a !important;
+}
+.theme-light .glass-panel {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+}
+.theme-light main .text-white,
+.theme-light main .text-white\/90,
+.theme-light main .text-white\/80,
+.theme-light main .text-white\/75,
+.theme-light main .text-white\/70,
+.theme-light header .text-white,
+.theme-light header .text-white\/70,
+.theme-light footer .text-white,
+.theme-light footer .text-white\/80,
+.theme-light footer .text-white\/70,
+.theme-light footer .text-white\/60,
+.theme-light footer .text-white\/55,
+.theme-light footer .text-white\/50,
+.theme-light footer .text-white\/45 {
+  color: #0f172a !important;
+}
+.theme-light main .text-white\/60,
+.theme-light main .text-white\/55,
+.theme-light main .text-white\/50 {
+  color: #475569 !important;
+}
+.theme-light main .bg-\[\#05050b\] .text-white,
+.theme-light main .bg-\[\#05050b\] .text-white\/70,
+.theme-light main .bg-\[\#05050b\] .text-white\/65 {
+  color: #f8fafc !important;
+}
+.theme-light main .bg-white\/5,
+.theme-light header .bg-white\/5 {
+  background-color: rgba(15, 23, 42, 0.06) !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+}
+
 /* Custom subtle scrollbars */
 ::-webkit-scrollbar {
   width: 6px;

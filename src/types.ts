@@ -5,11 +5,21 @@ export interface LyricLine {
 
 export type VibeThemeId =
   | 'cyberpunk'
+  | 'clean-dark'
+  | 'light'
+  | 'high-contrast'
   | 'emerald'
   | 'solar'
   | 'crimson'
   | 'aurora'
   | 'prism';
+
+export type PlaybackBadge = 'FULL (open)' | 'FULL (official player)' | 'PREVIEW 30s';
+
+export interface TrackVersion {
+  label: string;
+  track: Track;
+}
 
 export interface VibeTheme {
   id: VibeThemeId;
@@ -36,6 +46,11 @@ export interface Track {
   artworkUrl?: string;
   language?: string;
   isPodcast?: boolean;
+  providerName?: string;
+  playbackBadge?: PlaybackBadge;
+  playableDuration?: number;
+  versions?: TrackVersion[];
+  movieTitle?: string;
   sourceType: 'synth' | 'local' | 'url';
   audioUrl?: string;
   synthPreset?: 'neon-drift' | 'midnight-pulse' | 'cyber-lotus' | 'solar-flare' | 'velvet-bass' | 'starlight-echo';

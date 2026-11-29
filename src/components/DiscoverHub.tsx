@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Globe, RefreshCw, Search, Play, Plus, Radio, Mic, Sparkles, Compass } from 'lucide-react';
-import { LANGUAGE_REGIONS } from '../services/globalCatalog';
+import { LANGUAGE_REGIONS, MOOD_SCENES } from '../services/globalCatalog';
 import { Track, VibeTheme } from '../types';
 import { formatTime } from '../utils/lrcParser';
 import { TrackArtwork } from './TrackArtwork';
@@ -184,10 +184,28 @@ export const DiscoverHub: React.FC<DiscoverHubProps> = ({
         })}
       </div>
 
+      {/* 12 Mood & Scene Discovery Tiles (NetEase / QQ Music inspired) */}
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+        {MOOD_SCENES.map((m) => (
+          <button
+            key={m.id}
+            onClick={() => {
+              setQuery(m.query);
+              void onSearch(m.query);
+            }}
+            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-white/15 border border-white/10 text-white/80 whitespace-nowrap transition cursor-pointer"
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+
       {/* Results Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
         {displayTracks.map((track) => {
           const active = track.id === currentTrackId;
+          const badge = track.playbackBadge || (track.id.startsWith('audius-') ? 'FULL (open)' : 'PREVIEW 30s');
+          const isPreview = badge === 'PREVIEW 30s';
           return (
             <div
               key={track.id}
@@ -205,17 +223,51 @@ export const DiscoverHub: React.FC<DiscoverHubProps> = ({
                   className="w-12 h-12 rounded-xl"
                 />
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-white truncate">{track.title}</p>
-                  <p className="text-xs text-white/60 truncate">
-                    {track.artist} • {track.genre}
+                  <p className="text-sm font-bold text-white truncate" title={track.title}>
+                    {track.title}
                   </p>
-                  <p className="text-[10px] text-cyan-300/80 font-mono">
-                    {track.album === 'Audius Full Stream' ? 'FULL STREAM' : 'FULL SONG'} • {formatTime(track.duration)}
+                  <p className="text-xs text-white/60 truncate" title={track.artist}>
+                    {track.artist}
                   </p>
+                  <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
+                        isPreview
+                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                          : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                      }`}
+                    >
+                      {badge}
+                    </span>
+                    {track.language && (
+                      <span className="px-1.5 py-0.5 rounded text-[9px] bg-white/10 text-white/75">
+                        {track.language}
+                      </span>
+                    )}
+                    <span className="text-[10px] font-mono text-white/55">
+                      {formatTime(track.duration)}
+                    </span>
+                  </div>
                 </div>
               </div>
 
               <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                {track.versions && track.versions.length > 1 && (
+                  <select
+                    onChange={(e) => {
+                      const v = track.versions?.find((ver) => ver.track.id === e.target.value);
+                      if (v) onPlayTrack(v.track);
+                    }}
+                    className="bg-white/10 text-[10px] text-white rounded-lg px-1.5 py-1 cursor-pointer max-w-[68px]"
+                    title="Switch version"
+                  >
+                    {track.versions.map((v) => (
+                      <option key={v.track.id} value={v.track.id} className="bg-[#0b0c16]">
+                        {v.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <button
                   onClick={() => void onSaveToLibrary(track)}
                   className="p-2 rounded-lg bg-white/5 hover:bg-white/15 text-white/75 hover:text-white transition cursor-pointer"
@@ -225,11 +277,12 @@ export const DiscoverHub: React.FC<DiscoverHubProps> = ({
                 </button>
                 <button
                   onClick={() => onPlayTrack(track)}
-                  className="p-2 rounded-lg text-black transition cursor-pointer"
+                  className="px-2.5 py-2 rounded-lg text-black transition cursor-pointer flex items-center gap-1 text-[10px] font-bold"
                   style={{ backgroundColor: theme.primary }}
-                  title="Play with Auto-Lyrics"
+                  title={isPreview ? 'Play full song via official resolver' : 'Play'}
                 >
                   <Play className="w-3.5 h-3.5 fill-black" />
+                  {isPreview && <span className="hidden xl:inline">Play full</span>}
                 </button>
               </div>
             </div>

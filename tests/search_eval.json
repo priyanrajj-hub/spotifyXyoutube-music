@@ -1848,5 +1848,155 @@
     "query": "تملي معاك full",
     "expectedId": "mb-tamally-maak",
     "category": "arabic"
+  },
+  {
+    "query": "Chuttamalle",
+    "expectedId": "mb-chuttamalle",
+    "category": "indian-native"
+  },
+  {
+    "query": "Chuttamalle song",
+    "expectedId": "mb-chuttamalle",
+    "category": "indian-native"
+  },
+  {
+    "query": "Chuttamalle mp3",
+    "expectedId": "mb-chuttamalle",
+    "category": "indian-native"
+  },
+  {
+    "query": "Chuttamalle lyrics",
+    "expectedId": "mb-chuttamalle",
+    "category": "indian-native"
+  },
+  {
+    "query": "Chuttamalle full",
+    "expectedId": "mb-chuttamalle",
+    "category": "indian-native"
+  },
+  {
+    "query": "Mersal Arasan",
+    "expectedId": "mb-mersal-arasan",
+    "category": "indian-native"
+  },
+  {
+    "query": "Mersal Arasan song",
+    "expectedId": "mb-mersal-arasan",
+    "category": "indian-native"
+  },
+  {
+    "query": "Mersal Arasan mp3",
+    "expectedId": "mb-mersal-arasan",
+    "category": "indian-native"
+  },
+  {
+    "query": "Mersal Arasan lyrics",
+    "expectedId": "mb-mersal-arasan",
+    "category": "indian-native"
+  },
+  {
+    "query": "Mersal Arasan full",
+    "expectedId": "mb-mersal-arasan",
+    "category": "indian-native"
+  },
+  {
+    "query": "Lemon Yonezu",
+    "expectedId": "mb-lemon-yonezu",
+    "category": "cjk"
+  },
+  {
+    "query": "Lemon Yonezu song",
+    "expectedId": "mb-lemon-yonezu",
+    "category": "cjk"
+  },
+  {
+    "query": "Lemon Yonezu mp3",
+    "expectedId": "mb-lemon-yonezu",
+    "category": "cjk"
+  },
+  {
+    "query": "Lemon Yonezu lyrics",
+    "expectedId": "mb-lemon-yonezu",
+    "category": "cjk"
+  },
+  {
+    "query": "Lemon Yonezu full",
+    "expectedId": "mb-lemon-yonezu",
+    "category": "cjk"
+  },
+  {
+    "query": "Dynamite BTS",
+    "expectedId": "mb-dynamite-bts",
+    "category": "cjk"
+  },
+  {
+    "query": "Dynamite BTS song",
+    "expectedId": "mb-dynamite-bts",
+    "category": "cjk"
+  },
+  {
+    "query": "Dynamite BTS mp3",
+    "expectedId": "mb-dynamite-bts",
+    "category": "cjk"
+  },
+  {
+    "query": "Dynamite BTS lyrics",
+    "expectedId": "mb-dynamite-bts",
+    "category": "cjk"
+  },
+  {
+    "query": "Dynamite BTS full",
+    "expectedId": "mb-dynamite-bts",
+    "category": "cjk"
+  },
+  {
+    "query": "Huberman Lab sleep episode",
+    "expectedId": "mb-pod-huberman",
+    "category": "podcast"
+  },
+  {
+    "query": "Huberman Lab sleep episode song",
+    "expectedId": "mb-pod-huberman",
+    "category": "podcast"
+  },
+  {
+    "query": "Huberman Lab sleep episode mp3",
+    "expectedId": "mb-pod-huberman",
+    "category": "podcast"
+  },
+  {
+    "query": "Huberman Lab sleep episode lyrics",
+    "expectedId": "mb-pod-huberman",
+    "category": "podcast"
+  },
+  {
+    "query": "Huberman Lab sleep episode full",
+    "expectedId": "mb-pod-huberman",
+    "category": "podcast"
+  },
+  {
+    "query": "நான் ready தான்",
+    "expectedId": "mb-naa-ready",
+    "category": "indian-native"
+  },
+  {
+    "query": "நான் ready தான் song",
+    "expectedId": "mb-naa-ready",
+    "category": "indian-native"
+  },
+  {
+    "query": "நான் ready தான் mp3",
+    "expectedId": "mb-naa-ready",
+    "category": "indian-native"
+  },
+  {
+    "query": "நான் ready தான் lyrics",
+    "expectedId": "mb-naa-ready",
+    "category": "indian-native"
+  },
+  {
+    "query": "நான் ready தான் full",
+    "expectedId": "mb-naa-ready",
+    "category": "indian-native"
   }
 ]

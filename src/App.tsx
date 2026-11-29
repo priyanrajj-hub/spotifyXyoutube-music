@@ -43,6 +43,7 @@ import { LyricsPanel } from './components/LyricsPanel';
 import { NetworkPrivacyPage } from './components/NetworkPrivacyPage';
 import { PodcastIntelligencePanel } from './components/PodcastIntelligencePanel';
 import { PodcastsHub } from './components/PodcastsHub';
+import { SongCommentsPanel } from './components/SongCommentsPanel';
 import { VinylTurntableStage } from './components/VinylTurntableStage';
 import { WrapDashboard } from './components/WrapDashboard';
 import {
@@ -51,7 +52,8 @@ import {
   QualityLevel,
   Visualizer3DMode,
 } from './stage/HologramStage3D';
-import { BUILT_IN_TRACKS, VIBE_THEMES } from './data/builtInTracks';
+import { VIBE_THEMES } from './data/builtInTracks';
+import { computePlaybackBadge, resolvePlaybackSources } from './playback/resolver';
 import {
   fetchMarketNewReleases,
   fetchSyncedLyrics,
@@ -70,24 +72,42 @@ import {
 import { formatTime, parseLrc } from './utils/lrcParser';
 import { getMonthKey, getYearKey, isFirstOfMonth, isNewYearsDay } from './utils/wrapAnalytics';
 
+const EMPTY_PLACEHOLDER_TRACK: Track = {
+  id: 'idle-placeholder',
+  title: 'Pick any song from Discover',
+  artist: 'AIZEN Global Music',
+  album: 'Ready to Stream',
+  genre: 'All Languages',
+  duration: 0,
+  bpm: 120,
+  coverGradient: 'from-cyan-500 via-purple-600 to-pink-600',
+  coverEmoji: '🎧',
+  sourceType: 'url',
+  lyrics: [],
+  downloaded: false,
+  sizeBytes: 0,
+  addedAt: 0,
+};
+
 export function App() {
-  const [tracks, setTracks] = useState<Track[]>(BUILT_IN_TRACKS);
+  const [tracks, setTracks] = useState<Track[]>([]);
   const [externalTrack, setExternalTrack] = useState<Track | null>(null);
-  const [currentTrackId, setCurrentTrackId] = useState<string>(BUILT_IN_TRACKS[0].id);
+  const [currentTrackId, setCurrentTrackId] = useState<string>('idle-placeholder');
   const [upNextIds, setUpNextIds] = useState<string[]>([]);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackSource, setPlaybackSource] = useState<'audio' | 'youtube'>('audio');
+  const [playerNotice, setPlayerNotice] = useState<string | null>(null);
   const [showStageVideo, setShowStageVideo] = useState(false);
   const [djVibes, setDjVibes] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(BUILT_IN_TRACKS[0].duration);
+  const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(0.85);
   const [muted, setMuted] = useState(false);
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<NavTab>('stage');
-  const [rightPanel, setRightPanel] = useState<'lyrics' | 'intel'>('lyrics');
+  const [activeTab, setActiveTab] = useState<NavTab>('discover');
+  const [rightPanel, setRightPanel] = useState<'lyrics' | 'intel' | 'comments'>('lyrics');
   const [stageEngine, setStageEngine] = useState<'3d' | '2d' | 'vinyl'>('3d');
   const [visualizer3D, setVisualizer3D] = useState<Visualizer3DMode>('ring');
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('front');
@@ -126,8 +146,8 @@ export function App() {
 
   const currentTrack = useMemo(() => {
     if (externalTrack && externalTrack.id === currentTrackId) return externalTrack;
-    return tracks.find((t) => t.id === currentTrackId) || tracks[0];
-  }, [tracks, externalTrack, currentTrackId]);
+    return tracks.find((t) => t.id === currentTrackId) || marketTracks[0] || EMPTY_PLACEHOLDER_TRACK;
+  }, [tracks, externalTrack, currentTrackId, marketTracks]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -136,16 +156,13 @@ export function App() {
     root.style.setProperty('--rgb-accent', theme.accent);
   }, [theme]);
 
-  // Load stored tracks & listening history from IndexedDB
+  // Load stored tracks & listening history from IndexedDB (no fake demo tracks!)
   useEffect(() => {
     (async () => {
       try {
         const storedTracks = await getAllStoredTracks();
         if (storedTracks.length > 0) {
-          const map = new Map<string, Track>();
-          for (const t of BUILT_IN_TRACKS) map.set(t.id, t);
-          for (const st of storedTracks) map.set(st.id, st);
-          setTracks(Array.from(map.values()));
+          setTracks(storedTracks.filter((t) => !t.id.startsWith('lora-')));
         }
         const evs = await getAllListeningEvents();
         setEvents(evs);
@@ -240,32 +257,20 @@ export function App() {
       setCurrentTrackId(track.id);
       setCurrentTime(0);
       setDuration(track.duration);
+      setPlayerNotice(null);
 
-      let playedFullYoutube = false;
-      if (track.sourceType === 'url' && !track.isPodcast && !track.id.startsWith('audius-')) {
-        try {
-          const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
-          const res = await fetch(
-            `${apiBase}/api/youtube/resolve?title=${encodeURIComponent(track.title)}&artist=${encodeURIComponent(track.artist)}`
-          );
-          if (res.ok) {
-            const data = await res.json();
-            if (data?.videoId) {
-              audioEngine.pause();
-              setPlaybackSource('youtube');
-              await youtubeBridge.play(data.videoId);
-              youtubeBridge.setVolume(muted ? 0 : volume);
-              setIsPlaying(true);
-              lastTickRef.current = Date.now();
-              playedFullYoutube = true;
-            }
-          }
-        } catch {
-          // Fallback to audioEngine
-        }
-      }
+      const resolved = await resolvePlaybackSources(track);
+      const best = resolved[0];
 
-      if (!playedFullYoutube) {
+      if (best?.tier === 'official-youtube' && best.videoId) {
+        audioEngine.pause();
+        setPlaybackSource('youtube');
+        setPlayerNotice(best.notice || 'YouTube player, YouTube ads may appear');
+        await youtubeBridge.play(best.videoId);
+        youtubeBridge.setVolume(muted ? 0 : volume);
+        setIsPlaying(true);
+        lastTickRef.current = Date.now();
+      } else {
         youtubeBridge.pause();
         setPlaybackSource('audio');
         try {
@@ -273,6 +278,10 @@ export function App() {
           audioEngine.setVolume(muted ? 0 : volume);
           setIsPlaying(true);
           lastTickRef.current = Date.now();
+          const badge = computePlaybackBadge(track, 'audio');
+          if (badge === 'PREVIEW 30s') {
+            setPlayerNotice('Playing 30s Preview (start backend on :8000 for full YouTube player)');
+          }
         } catch (err) {
           console.error('Playback error:', err);
           setIsPlaying(false);
@@ -610,13 +619,14 @@ export function App() {
   };
 
   const handleSeedDemoHistory = async () => {
+    const pool = tracks.length > 0 ? tracks : marketTracks;
+    if (pool.length === 0) return;
     const now = new Date();
-    const samples = [
-      { track: tracks[0], secs: 420, hour: 22 },
-      { track: tracks[1], secs: 360, hour: 23 },
-      { track: tracks[3] || tracks[0], secs: 240, hour: 19 },
-      { track: tracks[5] || tracks[0], secs: 180, hour: 21 },
-    ];
+    const samples = pool.slice(0, 4).map((t, idx) => ({
+      track: t,
+      secs: 300 - idx * 45,
+      hour: 20 + (idx % 3),
+    }));
     for (const s of samples) {
       await recordListeningEvent({
         trackId: s.track.id,
@@ -674,7 +684,15 @@ export function App() {
   const showWrapBadge = isFirstOfMonth() || isNewYearsDay();
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#06060b] text-white overflow-hidden relative">
+    <div
+      className={`h-screen w-screen flex flex-col overflow-hidden relative ${
+        vibeId === 'light'
+          ? 'theme-light bg-slate-100 text-slate-900'
+          : vibeId === 'high-contrast'
+          ? 'bg-black text-yellow-300'
+          : 'bg-[#06060b] text-white'
+      }`}
+    >
       {/* Subtle Ambient RGB Glow Backdrop */}
       <div
         className="pointer-events-none fixed inset-0 opacity-25 blur-3xl transition-colors duration-700"
@@ -707,8 +725,8 @@ export function App() {
           </div>
         </div>
 
-        {/* Navigation Pills */}
-        <nav className="flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10 overflow-x-auto">
+        {/* Navigation Pills (fit cleanly without clipping at desktop widths) */}
+        <nav className="flex items-center gap-0.5 bg-white/5 p-1 rounded-xl border border-white/10 overflow-x-auto min-w-0">
           {(
             [
               { id: 'stage', label: 'Hologram', icon: Sparkles },
@@ -727,13 +745,13 @@ export function App() {
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                className={`relative flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                   active ? 'text-black shadow-lg' : 'text-white/70 hover:text-white hover:bg-white/5'
                 }`}
                 style={active ? { backgroundColor: theme.primary } : undefined}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden md:inline">{item.label}</span>
+                <span className="hidden lg:inline">{item.label}</span>
                 {item.id === 'wrap' && showWrapBadge && (
                   <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
                 )}
@@ -972,6 +990,15 @@ export function App() {
                   >
                     AI Notes & Mind Map
                   </button>
+                  <button
+                    onClick={() => setRightPanel('comments')}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
+                      rightPanel === 'comments' ? 'text-black' : 'text-white/70'
+                    }`}
+                    style={rightPanel === 'comments' ? { backgroundColor: theme.primary } : undefined}
+                  >
+                    Comments
+                  </button>
                 </div>
                 <div className="flex-1 min-h-0">
                   {rightPanel === 'lyrics' ? (
@@ -980,15 +1007,23 @@ export function App() {
                       lyricsRaw={currentTrack.lyricsRaw}
                       currentTime={currentTime}
                       theme={theme}
+                      trackTitle={currentTrack.title}
+                      artist={currentTrack.artist}
                       onSeek={(t) => seekTo(t)}
                       onUpdateLyrics={handleUpdateLyrics}
                     />
-                  ) : (
+                  ) : rightPanel === 'intel' ? (
                     <PodcastIntelligencePanel
                       track={currentTrack}
                       currentTime={currentTime}
                       theme={theme}
                       onSeek={(t) => seekTo(t)}
+                    />
+                  ) : (
+                    <SongCommentsPanel
+                      trackId={currentTrack.id}
+                      trackTitle={currentTrack.title}
+                      theme={theme}
                     />
                   )}
                 </div>
@@ -1243,7 +1278,7 @@ export function App() {
               onDeleteAllData={async () => {
                 indexedDB.deleteDatabase('lorax_music_db');
                 setEvents([]);
-                setTracks(BUILT_IN_TRACKS);
+                setTracks([]);
               }}
             />
           </div>
@@ -1261,10 +1296,17 @@ export function App() {
             className="w-12 h-12 rounded-xl"
           />
           <div className="min-w-0 hidden sm:block">
-            <p className="text-sm font-bold text-white truncate">{currentTrack.title}</p>
-            <p className="text-xs text-white/55 truncate">
-              {currentTrack.artist} {playbackSource === 'youtube' ? '• FULL YT' : ''}
+            <p className="text-sm font-bold text-white truncate" title={currentTrack.title}>
+              {currentTrack.title}
             </p>
+            <p className="text-xs text-white/55 truncate" title={currentTrack.artist}>
+              {currentTrack.artist} • {computePlaybackBadge(currentTrack, playbackSource)}
+            </p>
+            {playerNotice && (
+              <p className="text-[10px] text-amber-300/90 truncate" title={playerNotice}>
+                {playerNotice}
+              </p>
+            )}
           </div>
         </div>
 

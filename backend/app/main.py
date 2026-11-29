@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 import re
 import urllib.parse
 from typing import Any, Dict, List, Optional
@@ -62,9 +63,67 @@ async def one_shot_feedback(fb: SearchFeedback) -> Dict[str, str]:
     return {"status": "recorded"}
 
 
+def _parse_iso_duration(iso: str) -> int:
+    m = re.match(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", iso or "")
+    if not m:
+        return 0
+    return int(m.group(1) or 0) * 3600 + int(m.group(2) or 0) * 60 + int(m.group(3) or 0)
+
+
 @app.get("/api/youtube/resolve")
-async def resolve_youtube_video(title: str, artist: str = "") -> Dict[str, Any]:
+async def resolve_youtube_video(title: str, artist: str = "", expected_sec: int = 0) -> Dict[str, Any]:
     q = f"{title} {artist} official audio".strip()
+    yt_key = os.getenv("YOUTUBE_API_KEY", "").strip()
+
+    # 1. Official YouTube Data API v3 when YOUTUBE_API_KEY is configured
+    if yt_key:
+        try:
+            async with httpx.AsyncClient(timeout=8.0) as client:
+                s = await client.get(
+                    "https://www.googleapis.com/youtube/v3/search",
+                    params={
+                        "part": "snippet",
+                        "q": q,
+                        "type": "video",
+                        "videoCategoryId": "10",
+                        "maxResults": 6,
+                        "key": yt_key,
+                    },
+                )
+                if s.status_code == 200:
+                    items = s.json().get("items", [])
+                    ids = [it["id"]["videoId"] for it in items if it.get("id", {}).get("videoId")]
+                    if ids:
+                        v = await client.get(
+                            "https://www.googleapis.com/youtube/v3/videos",
+                            params={"part": "contentDetails,snippet", "id": ",".join(ids), "key": yt_key},
+                        )
+                        if v.status_code == 200:
+                            best_id = None
+                            best_score = -999
+                            for vid in v.json().get("items", []):
+                                snip = vid.get("snippet", {})
+                                vtitle = snip.get("title", "").lower()
+                                ch = snip.get("channelTitle", "").lower()
+                                dur = _parse_iso_duration(vid.get("contentDetails", {}).get("duration", ""))
+                                if any(bad in vtitle for bad in ("karaoke", "sped up", "slowed", "nightcore", "8d", "cover")):
+                                    continue
+                                sc = 0
+                                if "- topic" in ch:
+                                    sc += 40
+                                if artist.lower().split(",")[0].strip() in ch:
+                                    sc += 25
+                                if expected_sec > 0 and dur > 0 and abs(dur - expected_sec) <= 5:
+                                    sc += 35
+                                if sc > best_score:
+                                    best_score = sc
+                                    best_id = vid["id"]
+                            if best_id:
+                                return {"videoId": best_id, "source": "youtube-data-api-v3"}
+        except Exception:
+            pass
+
+    # 2. Fallback official YouTube search lookup
     url = f"https://www.youtube.com/results?search_query={urllib.parse.quote(q)}"
     try:
         async with httpx.AsyncClient(timeout=8.0, headers={"User-Agent": "Mozilla/5.0"}) as client:
@@ -75,6 +134,27 @@ async def resolve_youtube_video(title: str, artist: str = "") -> Dict[str, Any]:
     except Exception:
         pass
     return {"videoId": None, "source": "none"}
+
+
+@app.get("/api/config/status")
+async def config_status() -> Dict[str, Any]:
+    keys = [
+        ("YOUTUBE_API_KEY", "Official YouTube Data API v3 search"),
+        ("SPOTIFY_CLIENT_ID", "Spotify Web Playback SDK (Premium PKCE)"),
+        ("APPLE_MUSIC_DEV_TOKEN", "Apple MusicKit JS"),
+        ("JAMENDO_CLIENT_ID", "Jamendo Creative Commons full tracks"),
+        ("PODCASTINDEX_KEY", "Podcast Index full directory"),
+        ("ACOUSTID_KEY", "Chromaprint / AcoustID audio fingerprint"),
+        ("TMDB_KEY", "Movie soundtrack film/director metadata"),
+        ("ANTHROPIC_API_KEY", "Claude AI podcast notes & lyric translation"),
+        ("LASTFM_KEY", "Last.fm popularity & artist metadata"),
+    ]
+    return {
+        "keys": [
+            {"env": env, "feature": desc, "configured": bool(os.getenv(env, "").strip())}
+            for env, desc in keys
+        ]
+    }
 
 
 class TranslateRequest(BaseModel):

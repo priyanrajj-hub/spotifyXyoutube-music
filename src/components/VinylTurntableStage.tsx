@@ -72,14 +72,15 @@ export const VinylTurntableStage: React.FC<VinylTurntableStageProps> = ({
       {/* Spinning Vinyl Disc */}
       <button
         onClick={onTogglePlay}
-        className="relative z-10 w-56 h-56 sm:w-64 sm:h-64 rounded-full p-3 shadow-2xl cursor-pointer transition-transform hover:scale-[1.02]"
+        className={`relative z-10 w-52 h-52 sm:w-60 sm:h-60 rounded-full p-3 shadow-2xl cursor-pointer transition-transform hover:scale-[1.02] border-2 border-white/20 ${
+          isPlaying ? 'animate-[spin_8s_linear_infinite]' : ''
+        }`}
         style={{
           background:
-            'radial-gradient(circle, #18181b 32%, #09090b 33%, #18181b 45%, #09090b 58%, #18181b 70%, #09090b 85%, #27272a 100%)',
+            'repeating-radial-gradient(circle, #1f2029 0px, #0b0c12 4px, #1f2029 8px)',
           boxShadow: isPlaying
-            ? `0 0 45px ${theme.glow}, inset 0 0 24px rgba(255,255,255,0.08)`
-            : '0 20px 50px rgba(0,0,0,0.8)',
-          animation: isPlaying ? 'spin 8s linear infinite' : 'none',
+            ? `0 0 45px ${theme.glow}, inset 0 0 24px rgba(255,255,255,0.14)`
+            : '0 20px 50px rgba(0,0,0,0.8), inset 0 0 18px rgba(255,255,255,0.08)',
         }}
         title={isPlaying ? 'Pause' : 'Play'}
       >

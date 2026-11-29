@@ -1,4 +1,5 @@
 import { PodcastShow, Track } from '../types';
+import { computePlaybackBadge } from '../playback/resolver';
 import { parseLrc } from '../utils/lrcParser';
 
 export interface LanguageRegion {
@@ -9,17 +10,43 @@ export interface LanguageRegion {
 }
 
 export const LANGUAGE_REGIONS: LanguageRegion[] = [
-  { id: 'global', label: '🌍 Global Hits', country: 'US', query: 'top hits 2026' },
-  { id: 'tamil', label: '🎶 Tamil', country: 'IN', query: 'tamil latest hits anirudh rahman' },
-  { id: 'hindi', label: '🇮🇳 Hindi / Bollywood', country: 'IN', query: 'hindi latest hits arijit' },
-  { id: 'telugu', label: '✨ Telugu', country: 'IN', query: 'telugu latest hits' },
-  { id: 'malayalam', label: '🌴 Malayalam', country: 'IN', query: 'malayalam latest hits' },
-  { id: 'punjabi', label: '🔥 Punjabi', country: 'IN', query: 'punjabi hits diljit ap dhillon' },
-  { id: 'kpop', label: '🇰🇷 K-Pop', country: 'KR', query: 'kpop new hits' },
-  { id: 'jpop', label: '🇯🇵 J-Pop / Anime', country: 'JP', query: 'jpop anime hits' },
-  { id: 'spanish', label: '🇪🇸 Spanish / Latin', country: 'ES', query: 'latin reggaeton hits' },
-  { id: 'arabic', label: '🌙 Arabic', country: 'AE', query: 'arabic pop hits' },
-  { id: 'french', label: '🇫🇷 French', country: 'FR', query: 'french pop hits' },
+  { id: 'global', label: '🌍 Global (US/GB)', country: 'US', query: 'top hits 2026' },
+  { id: 'tamil', label: '🎶 Tamil (IN)', country: 'IN', query: 'tamil latest hits anirudh rahman' },
+  { id: 'hindi', label: '🇮🇳 Hindi (IN)', country: 'IN', query: 'hindi latest hits arijit' },
+  { id: 'telugu', label: '✨ Telugu (IN)', country: 'IN', query: 'telugu latest hits' },
+  { id: 'malayalam', label: '🌴 Malayalam (IN)', country: 'IN', query: 'malayalam latest hits' },
+  { id: 'kannada', label: '💛 Kannada (IN)', country: 'IN', query: 'kannada latest hits' },
+  { id: 'bengali', label: '🎵 Bengali (IN)', country: 'IN', query: 'bengali latest songs' },
+  { id: 'punjabi', label: '🔥 Punjabi (IN)', country: 'IN', query: 'punjabi hits diljit ap dhillon' },
+  { id: 'marathi', label: '🟠 Marathi (IN)', country: 'IN', query: 'marathi latest hits' },
+  { id: 'kpop', label: '🇰🇷 Korean (KR)', country: 'KR', query: 'kpop new hits' },
+  { id: 'jpop', label: '🇯🇵 Japanese (JP)', country: 'JP', query: 'jpop anime hits' },
+  { id: 'mandarin', label: '🇨🇳 Mandarin (TW/CN)', country: 'TW', query: 'mandopop jay chou hits' },
+  { id: 'cantonese', label: '🇭🇰 Cantonese (HK)', country: 'HK', query: 'cantopop hits' },
+  { id: 'arabic', label: '🌙 Arabic (SA/AE)', country: 'AE', query: 'arabic pop hits' },
+  { id: 'spanish', label: '🇪🇸 Spanish (ES/MX)', country: 'ES', query: 'latin reggaeton hits' },
+  { id: 'portuguese', label: '🇧🇷 Portuguese (BR)', country: 'BR', query: 'brazilian pop sertanejo hits' },
+  { id: 'french', label: '🇫🇷 French (FR)', country: 'FR', query: 'french pop hits' },
+  { id: 'german', label: '🇩🇪 German (DE)', country: 'DE', query: 'german pop hip hop hits' },
+  { id: 'turkish', label: '🇹🇷 Turkish (TR)', country: 'TR', query: 'turkish pop hits' },
+  { id: 'indonesian', label: '🇮🇩 Indonesian (ID)', country: 'ID', query: 'indonesian pop hits' },
+  { id: 'thai', label: '🇹🇭 Thai (TH)', country: 'TH', query: 'thai pop tpop hits' },
+  { id: 'russian', label: '🇷🇺 Russian (RU)', country: 'RU', query: 'russian pop hits' },
+];
+
+export const MOOD_SCENES = [
+  { id: 'nostalgia', label: '📼 Nostalgia', query: '90s 2000s classic hits' },
+  { id: 'romance', label: '💖 Romance', query: 'romantic love melodies' },
+  { id: 'joy', label: '☀️ Joy', query: 'happy upbeat feel good' },
+  { id: 'heartbreak', label: '💔 Heartbreak', query: 'sad emotional breakup songs' },
+  { id: 'focus', label: '🧠 Focus', query: 'instrumental lo-fi focus study' },
+  { id: 'workout', label: '💪 Workout', query: 'high energy gym workout bass' },
+  { id: 'sleep', label: '🌙 Sleep', query: 'ambient sleep calm piano' },
+  { id: 'roadtrip', label: '🚗 Road Trip', query: 'road trip driving anthems' },
+  { id: 'rain', label: '🌧️ Rain', query: 'rainy day chill acoustic' },
+  { id: 'party', label: '🪩 Party', query: 'dance club party hits' },
+  { id: 'devotion', label: '🪔 Devotion', query: 'devotional peaceful chants' },
+  { id: 'motivation', label: '🚀 Motivation', query: 'motivational workout anthem' },
 ];
 
 const AUDIUS_HOST = 'https://discoveryprovider.audius.co';
@@ -56,18 +83,21 @@ interface ItunesPodcast {
 }
 
 function mapAudiusTrack(item: AudiusTrack): Track {
-  return {
+  const dur = Math.max(30, item.duration || 180);
+  const track: Track = {
     id: `audius-${item.id}`,
     title: item.title || 'Untitled Track',
     artist: item.user?.name || 'Independent Artist',
-    album: 'Audius Full Stream',
+    album: 'Audius Open Stream',
     genre: item.genre || 'Electronic',
-    duration: Math.max(30, item.duration || 180),
+    duration: dur,
+    playableDuration: dur,
     bpm: 120,
     coverGradient: 'from-cyan-500 via-purple-600 to-pink-600',
     coverEmoji: '🎵',
     artworkUrl: item.artwork?.['480x480'] || item.artwork?.['150x150'],
     language: 'Global',
+    providerName: 'Audius',
     sourceType: 'url',
     audioUrl: `${AUDIUS_HOST}/v1/tracks/${item.id}/stream`,
     lyricsRaw: '',
@@ -76,6 +106,8 @@ function mapAudiusTrack(item: AudiusTrack): Track {
     sizeBytes: 0,
     addedAt: Date.now(),
   };
+  track.playbackBadge = computePlaybackBadge(track);
+  return track;
 }
 
 function mapItunesSong(item: ItunesSong, languageLabel = 'Global'): Track | null {
@@ -83,18 +115,20 @@ function mapItunesSong(item: ItunesSong, languageLabel = 'Global'): Track | null
   const fullDurationSec = item.trackTimeMillis
     ? Math.max(60, Math.round(item.trackTimeMillis / 1000))
     : 210;
-  return {
+  const track: Track = {
     id: `itunes-${item.trackId}`,
     title: item.trackName,
     artist: item.artistName,
-    album: item.collectionName || 'Global Catalog',
+    album: item.collectionName || 'Catalog',
     genre: item.primaryGenreName || 'Music',
     duration: fullDurationSec,
+    playableDuration: 30, // Truthful: iTunes audioUrl itself is 30s unless upgraded by YouTube/Spotify resolver
     bpm: 120,
     coverGradient: 'from-fuchsia-500 via-violet-600 to-cyan-500',
     coverEmoji: '🌍',
     artworkUrl: item.artworkUrl100?.replace('100x100bb', '400x400bb'),
     language: languageLabel,
+    providerName: 'iTunes',
     sourceType: 'url',
     audioUrl: item.previewUrl,
     lyricsRaw: '',
@@ -103,6 +137,8 @@ function mapItunesSong(item: ItunesSong, languageLabel = 'Global'): Track | null
     sizeBytes: 0,
     addedAt: item.releaseDate ? new Date(item.releaseDate).getTime() : Date.now(),
   };
+  track.playbackBadge = computePlaybackBadge(track);
+  return track;
 }
 
 /**
@@ -212,14 +248,28 @@ function cleanAndRankTracks(tracks: Track[], query: string): Track[] {
 
   scored.sort((a, b) => b.score - a.score);
 
-  // 3. Deduplicate same canonical song + primary artist (no 5 copies of Blinding Lights!)
+  // 3. Deduplicate same canonical song + primary artist & preserve versions[]
   const deduped: Track[] = [];
-  const seenCanonical = new Set<string>();
+  const byKey = new Map<string, Track>();
   for (const { track } of scored) {
     const key = `${cleanBaseTitle(track.title)}::${primaryArtistKey(track.artist)}`;
-    if (seenCanonical.has(key)) continue;
-    seenCanonical.add(key);
-    deduped.push(track);
+    const existing = byKey.get(key);
+    if (!existing) {
+      const copy: Track = { ...track, versions: [{ label: 'Original', track }] };
+      byKey.set(key, copy);
+      deduped.push(copy);
+    } else {
+      const label = /\blive\b/i.test(track.title)
+        ? 'Live'
+        : /\bremix\b/i.test(track.title)
+        ? 'Remix'
+        : /\binstrumental|background score\b/i.test(track.title)
+        ? 'Score'
+        : 'Alt Version';
+      if (!existing.versions?.some((v) => v.track.id === track.id)) {
+        existing.versions?.push({ label, track });
+      }
+    }
   }
 
   return deduped;

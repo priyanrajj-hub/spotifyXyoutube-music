@@ -187,7 +187,26 @@ const SceneContent: React.FC<SceneContentProps> = ({
 
   useFrame((_, delta) => {
     const dt = Math.min(0.05, delta);
-    const metrics = audioEngine.getMetrics();
+    const rawMetrics = audioEngine.getMetrics();
+    // Simulated beat engine for cross-origin official embeds (YouTube/Spotify) where FFT is silent
+    const useSim = isPlaying && rawMetrics.energy < 0.015;
+    const simPhase = (performance.now() / 1000) * ((bpm || 120) / 60) * Math.PI * 2;
+    const simBass = useSim ? 0.35 + 0.45 * Math.pow(Math.max(0, Math.sin(simPhase)), 4) : 0;
+    const simTreble = useSim ? 0.25 + 0.3 * Math.abs(Math.cos(simPhase * 2)) : 0;
+    const simEnergy = useSim ? 0.35 + 0.25 * Math.abs(Math.sin(simPhase)) : 0;
+
+    const metrics = useSim
+      ? {
+          ...rawMetrics,
+          bass: simBass,
+          treble: simTreble,
+          energy: simEnergy,
+          spectrum: rawMetrics.spectrum.map((_, i) =>
+            Math.round(80 + 130 * Math.abs(Math.sin(simPhase + i * 0.35)))
+          ) as unknown as Uint8Array,
+        }
+      : rawMetrics;
+
     const beatInfo = detectorRef.current.update(metrics.spectrum, isPlaying);
 
     latestDanceStateRef.current = beatInfo.danceState;
