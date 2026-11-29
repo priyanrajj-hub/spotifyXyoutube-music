@@ -1,5 +1,7 @@
 import asyncio
 import json
+import re
+import urllib.parse
 from typing import Any, Dict, List, Optional
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -57,6 +59,64 @@ async def one_shot_feedback(fb: SearchFeedback) -> Dict[str, str]:
     else:
         search_engine.record_pick(fb.selected_id)
     return {"status": "recorded"}
+
+
+@app.get("/api/youtube/resolve")
+async def resolve_youtube_video(title: str, artist: str = "") -> Dict[str, Any]:
+    q = f"{title} {artist} official audio".strip()
+    url = f"https://www.youtube.com/results?search_query={urllib.parse.quote(q)}"
+    try:
+        async with httpx.AsyncClient(timeout=8.0, headers={"User-Agent": "Mozilla/5.0"}) as client:
+            resp = await client.get(url)
+            ids = re.findall(r'"videoId":"([a-zA-Z0-9_-]{11})"', resp.text)
+            if ids:
+                return {"videoId": ids[0], "source": "youtube-official-embed"}
+    except Exception:
+        pass
+    return {"videoId": None, "source": "none"}
+
+
+class TranslateRequest(BaseModel):
+    lines: List[str]
+    target_lang: str = "en"
+
+
+_TRANSLATION_CACHE: Dict[str, str] = {}
+
+
+@app.post("/api/lyrics/translate")
+async def translate_lyrics(req: TranslateRequest) -> Dict[str, Any]:
+    tl = req.target_lang.strip().lower()
+    if not tl or tl == "off":
+        return {"translations": req.lines}
+
+    async def translate_one(client: httpx.AsyncClient, line: str) -> str:
+        text = line.strip()
+        if not text:
+            return ""
+        cache_key = f"{tl}:{text}"
+        if cache_key in _TRANSLATION_CACHE:
+            return _TRANSLATION_CACHE[cache_key]
+        try:
+            r = await client.get(
+                "https://api.mymemory.translated.net/get",
+                params={"q": text, "langpair": f"autodetect|{tl}"},
+            )
+            if r.status_code == 200:
+                translated = (r.json().get("responseData") or {}).get("translatedText")
+                if translated and "MYMEMORY WARNING" not in translated.upper():
+                    _TRANSLATION_CACHE[cache_key] = translated
+                    return translated
+        except Exception:
+            pass
+        return text
+
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        translated_lines = await asyncio.gather(
+            *(translate_one(client, ln) for ln in req.lines[:45])
+        )
+
+    return {"translations": list(translated_lines), "targetLang": tl}
 
 
 @app.get("/api/health/providers")

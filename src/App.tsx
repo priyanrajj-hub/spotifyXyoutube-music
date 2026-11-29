@@ -11,8 +11,11 @@ import {
   Palette,
   Pause,
   Play,
+  Radio,
   Repeat,
   Rocket,
+  RotateCcw,
+  RotateCw,
   Search,
   Scissors,
   Shield,
@@ -29,6 +32,8 @@ import {
 } from 'lucide-react';
 import { audioEngine } from './audio/zeroDelayEngine';
 import { generateSynthWavBlob } from './audio/synthGenerator';
+import { youtubeBridge } from './audio/youtubePlayer';
+import { TrackArtwork } from './components/TrackArtwork';
 import { AudioLabModal } from './components/AudioLabModal';
 import { DiscoverHub } from './components/DiscoverHub';
 import { DownloadsDashboard } from './components/DownloadsDashboard';
@@ -70,6 +75,8 @@ export function App() {
   const [currentTrackId, setCurrentTrackId] = useState<string>(BUILT_IN_TRACKS[0].id);
   const [upNextIds, setUpNextIds] = useState<string[]>([]);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [playbackSource, setPlaybackSource] = useState<'audio' | 'youtube'>('audio');
+  const [djVibes, setDjVibes] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(BUILT_IN_TRACKS[0].duration);
   const [volume, setVolume] = useState(0.85);
@@ -230,14 +237,42 @@ export function App() {
       setCurrentTime(0);
       setDuration(track.duration);
 
-      try {
-        await audioEngine.playTrack(track);
-        audioEngine.setVolume(muted ? 0 : volume);
-        setIsPlaying(true);
-        lastTickRef.current = Date.now();
-      } catch (err) {
-        console.error('Playback error:', err);
-        setIsPlaying(false);
+      let playedFullYoutube = false;
+      if (track.sourceType === 'url' && track.duration <= 35 && !track.isPodcast) {
+        try {
+          const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+          const res = await fetch(
+            `${apiBase}/api/youtube/resolve?title=${encodeURIComponent(track.title)}&artist=${encodeURIComponent(track.artist)}`
+          );
+          if (res.ok) {
+            const data = await res.json();
+            if (data?.videoId) {
+              audioEngine.pause();
+              setPlaybackSource('youtube');
+              await youtubeBridge.play(data.videoId);
+              youtubeBridge.setVolume(muted ? 0 : volume);
+              setIsPlaying(true);
+              lastTickRef.current = Date.now();
+              playedFullYoutube = true;
+            }
+          }
+        } catch {
+          // Fallback to audioEngine
+        }
+      }
+
+      if (!playedFullYoutube) {
+        youtubeBridge.pause();
+        setPlaybackSource('audio');
+        try {
+          await audioEngine.playTrack(track);
+          audioEngine.setVolume(muted ? 0 : volume);
+          setIsPlaying(true);
+          lastTickRef.current = Date.now();
+        } catch (err) {
+          console.error('Playback error:', err);
+          setIsPlaying(false);
+        }
       }
 
       // Auto-fetch live synced lyrics from LRCLIB if missing
@@ -293,23 +328,30 @@ export function App() {
 
   const togglePlay = useCallback(async () => {
     if (isPlaying) {
-      audioEngine.pause();
+      if (playbackSource === 'youtube') youtubeBridge.pause();
+      else audioEngine.pause();
       setIsPlaying(false);
       if (listenedAccRef.current >= 2) {
         void flushListeningSeconds(currentTrack, listenedAccRef.current);
         listenedAccRef.current = 0;
       }
     } else {
-      const el = audioEngine.getElement();
-      if (!el.src) {
-        await playTrack(currentTrack);
-      } else {
-        await audioEngine.resume();
+      if (playbackSource === 'youtube') {
+        youtubeBridge.resume();
         setIsPlaying(true);
         lastTickRef.current = Date.now();
+      } else {
+        const el = audioEngine.getElement();
+        if (!el.src) {
+          await playTrack(currentTrack);
+        } else {
+          await audioEngine.resume();
+          setIsPlaying(true);
+          lastTickRef.current = Date.now();
+        }
       }
     }
-  }, [isPlaying, currentTrack, playTrack, flushListeningSeconds]);
+  }, [isPlaying, playbackSource, currentTrack, playTrack, flushListeningSeconds]);
 
   // OS Media Session API
   useEffect(() => {
@@ -325,6 +367,36 @@ export function App() {
       navigator.mediaSession.setActionHandler('nexttrack', handleNext);
     }
   }, [currentTrack, togglePlay, handlePrev, handleNext]);
+
+  // YouTube full-length player time sync
+  useEffect(() => {
+    youtubeBridge.setOnEnded(() => {
+      if (repeat) {
+        youtubeBridge.seek(0);
+        youtubeBridge.resume();
+      } else {
+        handleNext();
+      }
+    });
+    if (playbackSource !== 'youtube' || !isPlaying) return;
+    const timer = setInterval(() => {
+      const ct = youtubeBridge.getCurrentTime();
+      const dur = youtubeBridge.getDuration();
+      setCurrentTime(ct);
+      if (dur > 0) setDuration(dur);
+    }, 250);
+    return () => clearInterval(timer);
+  }, [playbackSource, isPlaying, repeat, handleNext]);
+
+  const seekTo = useCallback(
+    (sec: number) => {
+      const target = Math.max(0, Math.min(sec, duration || sec));
+      if (playbackSource === 'youtube') youtubeBridge.seek(target);
+      else audioEngine.seek(target);
+      setCurrentTime(target);
+    },
+    [playbackSource, duration]
+  );
 
   // Audio element listeners
   useEffect(() => {
@@ -836,10 +908,7 @@ export function App() {
                       lyricsRaw={currentTrack.lyricsRaw}
                       currentTime={currentTime}
                       theme={theme}
-                      onSeek={(t) => {
-                        audioEngine.seek(t);
-                        setCurrentTime(t);
-                      }}
+                      onSeek={(t) => seekTo(t)}
                       onUpdateLyrics={handleUpdateLyrics}
                     />
                   ) : (
@@ -847,10 +916,7 @@ export function App() {
                       track={currentTrack}
                       currentTime={currentTime}
                       theme={theme}
-                      onSeek={(t) => {
-                        audioEngine.seek(t);
-                        setCurrentTime(t);
-                      }}
+                      onSeek={(t) => seekTo(t)}
                     />
                   )}
                 </div>
@@ -1061,27 +1127,23 @@ export function App() {
       {/* Bottom Persistent RGB Player Bar */}
       <footer className="relative z-20 h-20 px-4 md:px-6 border-t border-white/10 bg-[#070811]/95 backdrop-blur-xl flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3 min-w-0 w-1/4">
-          {currentTrack.artworkUrl ? (
-            <img
-              src={currentTrack.artworkUrl}
-              alt={currentTrack.title}
-              className="w-12 h-12 rounded-xl object-cover shrink-0 shadow-lg"
-            />
-          ) : (
-            <div
-              className={`w-12 h-12 rounded-xl bg-gradient-to-br ${currentTrack.coverGradient} flex items-center justify-center text-xl shrink-0 shadow-lg`}
-            >
-              {currentTrack.coverEmoji}
-            </div>
-          )}
+          <TrackArtwork
+            artworkUrl={currentTrack.artworkUrl}
+            title={currentTrack.title}
+            coverGradient={currentTrack.coverGradient}
+            coverEmoji={currentTrack.coverEmoji}
+            className="w-12 h-12 rounded-xl"
+          />
           <div className="min-w-0 hidden sm:block">
             <p className="text-sm font-bold text-white truncate">{currentTrack.title}</p>
-            <p className="text-xs text-white/55 truncate">{currentTrack.artist}</p>
+            <p className="text-xs text-white/55 truncate">
+              {currentTrack.artist} {playbackSource === 'youtube' ? '• FULL YT' : ''}
+            </p>
           </div>
         </div>
 
         <div className="flex-1 max-w-xl flex flex-col items-center gap-1.5">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <button
               onClick={() => setShuffle((s) => !s)}
               className={`p-1.5 rounded-lg transition cursor-pointer ${
@@ -1090,6 +1152,13 @@ export function App() {
               title="Shuffle"
             >
               <Shuffle className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => seekTo(currentTime - 10)}
+              className="p-1.5 text-white/70 hover:text-white transition cursor-pointer flex items-center gap-0.5 text-[10px] font-mono"
+              title="Backward 10s"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />10
             </button>
             <button
               onClick={handlePrev}
@@ -1121,6 +1190,13 @@ export function App() {
               <SkipForward className="w-5 h-5 fill-current" />
             </button>
             <button
+              onClick={() => seekTo(currentTime + 10)}
+              className="p-1.5 text-white/70 hover:text-white transition cursor-pointer flex items-center gap-0.5 text-[10px] font-mono"
+              title="Forward 10s"
+            >
+              10<RotateCw className="w-3.5 h-3.5" />
+            </button>
+            <button
               onClick={() => setRepeat((r) => !r)}
               className={`p-1.5 rounded-lg transition cursor-pointer ${
                 repeat ? 'text-cyan-400' : 'text-white/45 hover:text-white'
@@ -1128,6 +1204,29 @@ export function App() {
               title="Repeat"
             >
               <Repeat className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => {
+                const next = !djVibes;
+                setDjVibes(next);
+                if (next) {
+                  setVibeId('prism');
+                  setVisualizer3D('tunnel');
+                  setDanceIntensity(1.5);
+                } else {
+                  setVibeId('cyberpunk');
+                  setVisualizer3D('ring');
+                  setDanceIntensity(1.0);
+                }
+              }}
+              className={`hidden sm:flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer ${
+                djVibes
+                  ? 'bg-fuchsia-500/25 border-fuchsia-400 text-fuchsia-200 animate-pulse'
+                  : 'bg-white/5 border-white/10 text-white/60 hover:text-white'
+              }`}
+              title="Toggle DJ Vibes Party Mode"
+            >
+              <Radio className="w-3 h-3" /> DJ Vibes
             </button>
           </div>
 
@@ -1141,11 +1240,7 @@ export function App() {
               max={duration || 1}
               step={0.1}
               value={Math.min(currentTime, duration || 1)}
-              onChange={(e) => {
-                const val = parseFloat(e.target.value);
-                audioEngine.seek(val);
-                setCurrentTime(val);
-              }}
+              onChange={(e) => seekTo(parseFloat(e.target.value))}
               className="flex-1 h-1.5 rounded-full appearance-none bg-white/15 cursor-pointer accent-cyan-400"
             />
             <span className="text-[11px] font-mono text-white/50 w-9">

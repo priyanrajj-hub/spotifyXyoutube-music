@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Edit3, Check, X, Sparkles } from 'lucide-react';
+import { Edit3, Check, X, Sparkles, Languages } from 'lucide-react';
 import { LyricLine, VibeTheme } from '../types';
 import { formatTime } from '../utils/lrcParser';
 
@@ -12,6 +12,22 @@ interface LyricsPanelProps {
   onUpdateLyrics: (rawLrc: string) => void;
 }
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+
+const TRANSLATE_LANGUAGES = [
+  { code: 'off', label: 'Original Only' },
+  { code: 'en', label: 'English' },
+  { code: 'ta', label: 'Tamil (தமிழ்)' },
+  { code: 'hi', label: 'Hindi (हिन्दी)' },
+  { code: 'te', label: 'Telugu (తెలుగు)' },
+  { code: 'ml', label: 'Malayalam (മലയാളം)' },
+  { code: 'ja', label: 'Japanese (日本語)' },
+  { code: 'ko', label: 'Korean (한국어)' },
+  { code: 'es', label: 'Spanish' },
+  { code: 'fr', label: 'French' },
+  { code: 'ar', label: 'Arabic' },
+];
+
 export const LyricsPanel: React.FC<LyricsPanelProps> = ({
   lyrics,
   lyricsRaw,
@@ -22,11 +38,47 @@ export const LyricsPanel: React.FC<LyricsPanelProps> = ({
 }) => {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(lyricsRaw || '');
+  const [targetLang, setTargetLang] = useState('off');
+  const [translations, setTranslations] = useState<string[]>([]);
+  const [translating, setTranslating] = useState(false);
   const activeRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     setDraft(lyricsRaw || '');
   }, [lyricsRaw]);
+
+  useEffect(() => {
+    if (targetLang === 'off' || lyrics.length === 0) {
+      setTranslations([]);
+      return;
+    }
+    let cancelled = false;
+    setTranslating(true);
+    fetch(`${API_BASE}/api/lyrics/translate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        lines: lyrics.map((l) => l.text),
+        target_lang: targetLang,
+      }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!cancelled && Array.isArray(data?.translations)) {
+          setTranslations(data.translations);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setTranslations([]);
+      })
+      .finally(() => {
+        if (!cancelled) setTranslating(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [targetLang, lyrics]);
 
   let activeIndex = -1;
   for (let i = 0; i < lyrics.length; i++) {
@@ -50,38 +102,63 @@ export const LyricsPanel: React.FC<LyricsPanelProps> = ({
 
   return (
     <div className="glass-panel rounded-2xl p-4 flex flex-col h-full min-h-[340px]">
-      <div className="flex items-center justify-between mb-3 pb-2 border-b border-white/10">
+      <div className="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-white/10 flex-wrap">
         <div className="flex items-center gap-2">
           <Sparkles className="w-4 h-4" style={{ color: theme.primary }} />
           <h3 className="text-sm font-bold tracking-wide uppercase text-white/90">
             Live Synced Lyrics
           </h3>
         </div>
-        {!editing ? (
-          <button
-            onClick={() => setEditing(true)}
-            className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-white/80 transition cursor-pointer"
-          >
-            <Edit3 className="w-3.5 h-3.5" />
-            Edit .LRC
-          </button>
-        ) : (
-          <div className="flex items-center gap-1.5">
-            <button
-              onClick={handleSave}
-              className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 transition cursor-pointer"
+
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1">
+            <Languages className="w-3.5 h-3.5 text-cyan-300" />
+            <select
+              value={targetLang}
+              onChange={(e) => setTargetLang(e.target.value)}
+              className="bg-transparent text-[11px] font-semibold text-white focus:outline-none cursor-pointer"
+              title="Translate lyrics to your language"
             >
-              <Check className="w-3.5 h-3.5" /> Save
-            </button>
-            <button
-              onClick={() => setEditing(false)}
-              className="flex items-center gap-1 text-xs px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-white/70 transition cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
+              {TRANSLATE_LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code} className="bg-[#0b0c16] text-white">
+                  {l.label}
+                </option>
+              ))}
+            </select>
           </div>
-        )}
+
+          {!editing ? (
+            <button
+              onClick={() => setEditing(true)}
+              className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-white/80 transition cursor-pointer"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              Edit .LRC
+            </button>
+          ) : (
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={handleSave}
+                className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 transition cursor-pointer"
+              >
+                <Check className="w-3.5 h-3.5" /> Save
+              </button>
+              <button
+                onClick={() => setEditing(false)}
+                className="flex items-center gap-1 text-xs px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-white/70 transition cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
       </div>
+
+      {translating && (
+        <div className="text-[11px] text-cyan-300 mb-2 animate-pulse">
+          Translating synced lyrics...
+        </div>
+      )}
 
       {editing ? (
         <div className="flex-1 flex flex-col gap-2">
@@ -105,15 +182,14 @@ export const LyricsPanel: React.FC<LyricsPanelProps> = ({
           {lyrics.map((line, idx) => {
             const isActive = idx === activeIndex;
             const isPast = idx < activeIndex;
+            const translated = translations[idx];
             return (
               <button
                 key={`${line.time}-${idx}`}
                 ref={isActive ? activeRef : null}
                 onClick={() => onSeek(line.time)}
                 className={`w-full text-left px-3 py-2 rounded-xl transition-all duration-200 cursor-pointer flex items-baseline gap-3 ${
-                  isActive
-                    ? 'bg-white/10 scale-[1.01] shadow-lg'
-                    : 'hover:bg-white/5'
+                  isActive ? 'bg-white/10 scale-[1.01] shadow-lg' : 'hover:bg-white/5'
                 }`}
                 style={
                   isActive
@@ -127,18 +203,25 @@ export const LyricsPanel: React.FC<LyricsPanelProps> = ({
                 <span className="text-[11px] font-mono text-white/35 shrink-0">
                   {formatTime(line.time)}
                 </span>
-                <span
-                  className={`text-sm leading-relaxed transition-colors ${
-                    isActive
-                      ? 'font-bold text-white'
-                      : isPast
-                      ? 'text-white/40'
-                      : 'text-white/70'
-                  }`}
-                  style={isActive ? { color: theme.primary } : undefined}
-                >
-                  {line.text}
-                </span>
+                <div className="flex flex-col">
+                  <span
+                    className={`text-sm leading-relaxed transition-colors ${
+                      isActive ? 'font-bold text-white' : isPast ? 'text-white/40' : 'text-white/75'
+                    }`}
+                    style={isActive ? { color: theme.primary } : undefined}
+                  >
+                    {line.text}
+                  </span>
+                  {translated && (
+                    <span
+                      className={`text-xs italic mt-0.5 ${
+                        isActive ? 'text-cyan-200' : 'text-white/45'
+                      }`}
+                    >
+                      {translated}
+                    </span>
+                  )}
+                </div>
               </button>
             );
           })}

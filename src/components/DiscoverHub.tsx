@@ -3,6 +3,7 @@ import { Globe, RefreshCw, Search, Play, Plus, Radio, Mic, Sparkles, Compass } f
 import { LANGUAGE_REGIONS } from '../services/globalCatalog';
 import { Track, VibeTheme } from '../types';
 import { formatTime } from '../utils/lrcParser';
+import { TrackArtwork } from './TrackArtwork';
 
 interface DiscoverHubProps {
   theme: VibeTheme;
@@ -196,26 +197,20 @@ export const DiscoverHub: React.FC<DiscoverHubProps> = ({
               }`}
             >
               <div className="flex items-center gap-3 min-w-0">
-                {track.artworkUrl ? (
-                  <img
-                    src={track.artworkUrl}
-                    alt={track.title}
-                    className="w-12 h-12 rounded-xl object-cover shrink-0 shadow"
-                  />
-                ) : (
-                  <div
-                    className={`w-12 h-12 rounded-xl bg-gradient-to-br ${track.coverGradient} flex items-center justify-center text-xl shrink-0`}
-                  >
-                    {track.coverEmoji}
-                  </div>
-                )}
+                <TrackArtwork
+                  artworkUrl={track.artworkUrl}
+                  title={track.title}
+                  coverGradient={track.coverGradient}
+                  coverEmoji={track.coverEmoji}
+                  className="w-12 h-12 rounded-xl"
+                />
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-white truncate">{track.title}</p>
                   <p className="text-xs text-white/60 truncate">
                     {track.artist} • {track.genre}
                   </p>
                   <p className="text-[10px] text-cyan-300/80 font-mono">
-                    {track.album === 'Audius Full Stream' ? 'FULL STREAM' : 'PREVIEW'} • {formatTime(track.duration)}
+                    {track.album === 'Audius Full Stream' ? 'FULL STREAM' : 'FULL / OFFICIAL'} • {formatTime(track.duration)}
                   </p>
                 </div>
               </div>
