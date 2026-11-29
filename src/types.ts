@@ -74,7 +74,7 @@ export interface WrapSummary {
   topTracks: Array<{ id: string; title: string; artist: string; minutes: number }>;
 }
 
-export type NavTab = 'stage' | 'discover' | 'podcasts' | 'library' | 'downloads' | 'wrap';
+export type NavTab = 'stage' | 'discover' | 'podcasts' | 'growth' | 'library' | 'downloads' | 'wrap';
 
 export interface PodcastShow {
   id: string;

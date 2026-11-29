@@ -12,6 +12,7 @@ import {
   Pause,
   Play,
   Repeat,
+  Rocket,
   Search,
   ShieldCheck,
   Shuffle,
@@ -29,10 +30,18 @@ import { generateSynthWavBlob } from './audio/synthGenerator';
 import { AudioLabModal } from './components/AudioLabModal';
 import { DiscoverHub } from './components/DiscoverHub';
 import { DownloadsDashboard } from './components/DownloadsDashboard';
+import { GrowthHub } from './components/GrowthHub';
 import { HologramStage } from './components/HologramStage';
 import { LyricsPanel } from './components/LyricsPanel';
+import { PodcastIntelligencePanel } from './components/PodcastIntelligencePanel';
 import { PodcastsHub } from './components/PodcastsHub';
 import { WrapDashboard } from './components/WrapDashboard';
+import {
+  CameraPreset,
+  HologramStage3D,
+  QualityLevel,
+  Visualizer3DMode,
+} from './stage/HologramStage3D';
 import { BUILT_IN_TRACKS, VIBE_THEMES } from './data/builtInTracks';
 import {
   fetchMarketNewReleases,
@@ -66,6 +75,13 @@ export function App() {
   const [repeat, setRepeat] = useState(false);
 
   const [activeTab, setActiveTab] = useState<NavTab>('stage');
+  const [rightPanel, setRightPanel] = useState<'lyrics' | 'intel'>('lyrics');
+  const [stageEngine, setStageEngine] = useState<'3d' | '2d'>('3d');
+  const [visualizer3D, setVisualizer3D] = useState<Visualizer3DMode>('ring');
+  const [cameraPreset, setCameraPreset] = useState<CameraPreset>('front');
+  const [quality, setQuality] = useState<QualityLevel>('med');
+  const [danceIntensity, setDanceIntensity] = useState(1.0);
+  const [reducedMotion, setReducedMotion] = useState(false);
   const [libraryFilter, setLibraryFilter] = useState<'all' | 'liked' | 'offline'>('all');
   const [hologramMode, setHologramMode] = useState<HologramMode>('dancer');
   const [vibeId, setVibeId] = useState<VibeThemeId>('cyberpunk');
@@ -595,6 +611,7 @@ export function App() {
               { id: 'stage', label: 'Hologram', icon: Sparkles },
               { id: 'discover', label: 'Discover', icon: Globe },
               { id: 'podcasts', label: 'Podcasts', icon: Mic2 },
+              { id: 'growth', label: 'Growth', icon: Rocket },
               { id: 'library', label: 'Library', icon: Library },
               { id: 'downloads', label: 'Downloads', icon: Download },
               { id: 'wrap', label: 'Wrap', icon: Trophy },
@@ -656,65 +673,182 @@ export function App() {
           <div className="max-w-7xl mx-auto h-full flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-semibold uppercase tracking-wider text-white/50">
-                  Hologram Mode:
-                </span>
-                {(
-                  [
-                    { id: 'dancer', label: 'Hologram Dancer' },
-                    { id: 'wireframe', label: 'Cyber Core' },
-                    { id: 'astral', label: 'Astral Spirit' },
-                    { id: 'laser', label: 'Laser EQ' },
-                  ] as const
-                ).map((m) => (
-                  <button
-                    key={m.id}
-                    onClick={() => setHologramMode(m.id)}
-                    className={`px-3 py-1 rounded-full text-xs font-semibold border transition cursor-pointer ${
-                      hologramMode === m.id
-                        ? 'text-black border-transparent'
-                        : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10'
-                    }`}
-                    style={hologramMode === m.id ? { backgroundColor: theme.secondary } : undefined}
-                  >
-                    {m.label}
-                  </button>
-                ))}
+                <button
+                  onClick={() => setStageEngine((s) => (s === '3d' ? '2d' : '3d'))}
+                  className="px-3 py-1 rounded-full text-xs font-bold text-black cursor-pointer"
+                  style={{ backgroundColor: theme.primary }}
+                >
+                  {stageEngine === '3d' ? '3D WebGL Stage' : '2D Neon Stage'}
+                </button>
+
+                {stageEngine === '3d' ? (
+                  <>
+                    {(['ring', 'tunnel', 'galaxy', 'rain'] as const).map((vm) => (
+                      <button
+                        key={vm}
+                        onClick={() => setVisualizer3D(vm)}
+                        className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition cursor-pointer capitalize ${
+                          visualizer3D === vm
+                            ? 'text-black border-transparent'
+                            : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10'
+                        }`}
+                        style={visualizer3D === vm ? { backgroundColor: theme.secondary } : undefined}
+                      >
+                        {vm}
+                      </button>
+                    ))}
+                    <select
+                      value={cameraPreset}
+                      onChange={(e) => setCameraPreset(e.target.value as CameraPreset)}
+                      className="bg-white/5 border border-white/15 rounded-full px-2.5 py-1 text-xs text-white cursor-pointer"
+                    >
+                      <option value="front" className="bg-[#0b0c16]">Cam: Front</option>
+                      <option value="cinematic" className="bg-[#0b0c16]">Cam: Cinematic</option>
+                      <option value="top" className="bg-[#0b0c16]">Cam: Top</option>
+                    </select>
+                    <select
+                      value={quality}
+                      onChange={(e) => setQuality(e.target.value as QualityLevel)}
+                      className="bg-white/5 border border-white/15 rounded-full px-2.5 py-1 text-xs text-white cursor-pointer"
+                    >
+                      <option value="low" className="bg-[#0b0c16]">Quality: Low</option>
+                      <option value="med" className="bg-[#0b0c16]">Quality: Med</option>
+                      <option value="high" className="bg-[#0b0c16]">Quality: High</option>
+                    </select>
+                    <label className="flex items-center gap-1.5 text-[11px] text-white/70">
+                      Dance
+                      <input
+                        type="range"
+                        min={0.2}
+                        max={1.8}
+                        step={0.1}
+                        value={danceIntensity}
+                        onChange={(e) => setDanceIntensity(parseFloat(e.target.value))}
+                        className="w-16 accent-cyan-400 cursor-pointer"
+                      />
+                    </label>
+                    <button
+                      onClick={() => setReducedMotion((r) => !r)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
+                        reducedMotion
+                          ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+                          : 'bg-white/5 border-white/10 text-white/60'
+                      }`}
+                    >
+                      {reducedMotion ? 'Reduced Motion: ON' : 'Reduced Motion'}
+                    </button>
+                  </>
+                ) : (
+                  (
+                    [
+                      { id: 'dancer', label: 'Hologram Dancer' },
+                      { id: 'wireframe', label: 'Cyber Core' },
+                      { id: 'astral', label: 'Astral Spirit' },
+                      { id: 'laser', label: 'Laser EQ' },
+                    ] as const
+                  ).map((m) => (
+                    <button
+                      key={m.id}
+                      onClick={() => setHologramMode(m.id)}
+                      className={`px-3 py-1 rounded-full text-xs font-semibold border transition cursor-pointer ${
+                        hologramMode === m.id
+                          ? 'text-black border-transparent'
+                          : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10'
+                      }`}
+                      style={hologramMode === m.id ? { backgroundColor: theme.secondary } : undefined}
+                    >
+                      {m.label}
+                    </button>
+                  ))
+                )}
               </div>
 
               <div className="flex items-center gap-2 text-xs text-white/60">
                 <Zap className="w-3.5 h-3.5" style={{ color: theme.primary }} />
                 <span>
                   {upNextIds.length > 0 ? `${upNextIds.length} in Up Next • ` : ''}
-                  Space: Play/Pause • ←/→: Seek 5s
+                  Space: Play/Pause • N: Pin Note
                 </span>
               </div>
             </div>
 
             <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[420px]">
               <div className="lg:col-span-7 h-full">
-                <HologramStage
-                  isPlaying={isPlaying}
-                  bpm={currentTrack.bpm}
-                  mode={hologramMode}
-                  theme={theme}
-                  isPrismCycle={isPrismCycle}
-                  trackTitle={currentTrack.title}
-                  artist={currentTrack.artist}
-                />
+                {stageEngine === '3d' ? (
+                  <HologramStage3D
+                    isPlaying={isPlaying}
+                    bpm={currentTrack.bpm}
+                    artist={currentTrack.artist}
+                    trackTitle={currentTrack.title}
+                    activeLyric={
+                      [...currentTrack.lyrics].reverse().find((l) => currentTime >= l.time)?.text || ''
+                    }
+                    theme={theme}
+                    visualizerMode={visualizer3D}
+                    cameraPreset={cameraPreset}
+                    quality={quality}
+                    danceIntensity={danceIntensity}
+                    reducedMotion={reducedMotion}
+                    onAutoDownscale={setQuality}
+                  />
+                ) : (
+                  <HologramStage
+                    isPlaying={isPlaying}
+                    bpm={currentTrack.bpm}
+                    mode={hologramMode}
+                    theme={theme}
+                    isPrismCycle={isPrismCycle}
+                    trackTitle={currentTrack.title}
+                    artist={currentTrack.artist}
+                  />
+                )}
               </div>
-              <div className="lg:col-span-5 h-full">
-                <LyricsPanel
-                  lyrics={currentTrack.lyrics}
-                  lyricsRaw={currentTrack.lyricsRaw}
-                  currentTime={currentTime}
-                  theme={theme}
-                  onSeek={(t) => {
-                    audioEngine.seek(t);
-                    setCurrentTime(t);
-                  }}
-                  onUpdateLyrics={handleUpdateLyrics}
-                />
+              <div className="lg:col-span-5 h-full flex flex-col gap-2">
+                <div className="flex gap-1.5 bg-white/5 p-1 rounded-xl border border-white/10 w-fit">
+                  <button
+                    onClick={() => setRightPanel('lyrics')}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
+                      rightPanel === 'lyrics' ? 'text-black' : 'text-white/70'
+                    }`}
+                    style={rightPanel === 'lyrics' ? { backgroundColor: theme.primary } : undefined}
+                  >
+                    Live Lyrics
+                  </button>
+                  <button
+                    onClick={() => setRightPanel('intel')}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
+                      rightPanel === 'intel' ? 'text-black' : 'text-white/70'
+                    }`}
+                    style={rightPanel === 'intel' ? { backgroundColor: theme.secondary } : undefined}
+                  >
+                    AI Notes & Mind Map
+                  </button>
+                </div>
+                <div className="flex-1 min-h-0">
+                  {rightPanel === 'lyrics' ? (
+                    <LyricsPanel
+                      lyrics={currentTrack.lyrics}
+                      lyricsRaw={currentTrack.lyricsRaw}
+                      currentTime={currentTime}
+                      theme={theme}
+                      onSeek={(t) => {
+                        audioEngine.seek(t);
+                        setCurrentTime(t);
+                      }}
+                      onUpdateLyrics={handleUpdateLyrics}
+                    />
+                  ) : (
+                    <PodcastIntelligencePanel
+                      track={currentTrack}
+                      currentTime={currentTime}
+                      theme={theme}
+                      onSeek={(t) => {
+                        audioEngine.seek(t);
+                        setCurrentTime(t);
+                      }}
+                    />
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -746,6 +880,15 @@ export function App() {
               theme={theme}
               currentTrackId={currentTrack.id}
               onPlayTrack={(t) => void playTrack(t)}
+            />
+          </div>
+        )}
+
+        {activeTab === 'growth' && (
+          <div className="max-w-6xl mx-auto">
+            <GrowthHub
+              theme={theme}
+              onOpenPodcastSearch={() => {}}
             />
           </div>
         )}

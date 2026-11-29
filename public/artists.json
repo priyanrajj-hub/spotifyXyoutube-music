@@ -1,0 +1,44 @@
+[
+  {
+    "id": "hatsune-miku",
+    "name": "Hatsune Miku",
+    "aliases": ["miku", "初音ミク", "hatsune miku"],
+    "modelUrl": "/models/miku/miku.vrm",
+    "style": "hologram",
+    "colorTheme": "#00f5d4",
+    "secondaryColor": "#39c5bb",
+    "danceSet": "idol-pop",
+    "avatarShape": "miku-twintail",
+    "license": "Piapro Character License (Non-Commercial Fan Use)",
+    "attribution": "Hatsune Miku © Crypton Future Media, Inc. Built-in stylized fallback; drop your licensed VRM/PMX in /public/models/miku/miku.vrm",
+    "disclaimer": "Built-in teal twin-tail stylized hologram; user-supplied licensed model supported."
+  },
+  {
+    "id": "anirudh-ravichander",
+    "name": "Anirudh Ravichander",
+    "aliases": ["anirudh", "anirudh ravichander", "rockstar anirudh"],
+    "modelUrl": "",
+    "style": "hologram",
+    "colorTheme": "#ff2a85",
+    "secondaryColor": "#00f5d4",
+    "danceSet": "concert-hype",
+    "avatarShape": "concert-performer",
+    "license": "Original Stylized Fan Avatar (MIT)",
+    "attribution": "Original stylized silhouette performer; replaceable via artists.json",
+    "disclaimer": "Stylized fan visualization; not the real artist; no endorsement."
+  },
+  {
+    "id": "sai-abhyankkar",
+    "name": "Sai Abhyankkar",
+    "aliases": ["sai abhyankkar", "abhyankkar"],
+    "modelUrl": "",
+    "style": "hologram",
+    "colorTheme": "#f59e0b",
+    "secondaryColor": "#10b981",
+    "danceSet": "concert-groove",
+    "avatarShape": "concert-performer",
+    "license": "Original Stylized Fan Avatar (MIT)",
+    "attribution": "Original stylized silhouette performer; replaceable via artists.json",
+    "disclaimer": "Stylized fan visualization; not the real artist; no endorsement."
+  }
+]
