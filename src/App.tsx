@@ -43,6 +43,7 @@ import { LyricsPanel } from './components/LyricsPanel';
 import { NetworkPrivacyPage } from './components/NetworkPrivacyPage';
 import { PodcastIntelligencePanel } from './components/PodcastIntelligencePanel';
 import { PodcastsHub } from './components/PodcastsHub';
+import { VinylTurntableStage } from './components/VinylTurntableStage';
 import { WrapDashboard } from './components/WrapDashboard';
 import {
   CameraPreset,
@@ -87,7 +88,7 @@ export function App() {
 
   const [activeTab, setActiveTab] = useState<NavTab>('stage');
   const [rightPanel, setRightPanel] = useState<'lyrics' | 'intel'>('lyrics');
-  const [stageEngine, setStageEngine] = useState<'3d' | '2d'>('3d');
+  const [stageEngine, setStageEngine] = useState<'3d' | '2d' | 'vinyl'>('3d');
   const [visualizer3D, setVisualizer3D] = useState<Visualizer3DMode>('ring');
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('front');
   const [quality, setQuality] = useState<QualityLevel>('med');
@@ -776,13 +777,26 @@ export function App() {
           <div className="max-w-7xl mx-auto h-full flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 flex-wrap">
-                <button
-                  onClick={() => setStageEngine((s) => (s === '3d' ? '2d' : '3d'))}
-                  className="px-3 py-1 rounded-full text-xs font-bold text-black cursor-pointer"
-                  style={{ backgroundColor: theme.primary }}
-                >
-                  {stageEngine === '3d' ? '3D WebGL Stage' : '2D Neon Stage'}
-                </button>
+                <div className="flex items-center gap-1 bg-white/5 p-0.5 rounded-full border border-white/10">
+                  {(
+                    [
+                      { id: '3d', label: '3D Hologram' },
+                      { id: 'vinyl', label: 'Vinyl Disc' },
+                      { id: '2d', label: '2D Neon' },
+                    ] as const
+                  ).map((eng) => (
+                    <button
+                      key={eng.id}
+                      onClick={() => setStageEngine(eng.id)}
+                      className={`px-3 py-1 rounded-full text-xs font-bold cursor-pointer transition ${
+                        stageEngine === eng.id ? 'text-black' : 'text-white/70 hover:text-white'
+                      }`}
+                      style={stageEngine === eng.id ? { backgroundColor: theme.primary } : undefined}
+                    >
+                      {eng.label}
+                    </button>
+                  ))}
+                </div>
 
                 {stageEngine === '3d' ? (
                   <>
@@ -910,6 +924,21 @@ export function App() {
                     danceIntensity={danceIntensity}
                     reducedMotion={reducedMotion}
                     onAutoDownscale={setQuality}
+                  />
+                ) : stageEngine === 'vinyl' ? (
+                  <VinylTurntableStage
+                    isPlaying={isPlaying}
+                    trackTitle={currentTrack.title}
+                    artist={currentTrack.artist}
+                    album={currentTrack.album}
+                    artworkUrl={currentTrack.artworkUrl}
+                    coverGradient={currentTrack.coverGradient}
+                    coverEmoji={currentTrack.coverEmoji}
+                    activeLyric={
+                      [...currentTrack.lyrics].reverse().find((l) => currentTime >= l.time)?.text || ''
+                    }
+                    theme={theme}
+                    onTogglePlay={() => void togglePlay()}
                   />
                 ) : (
                   <HologramStage
