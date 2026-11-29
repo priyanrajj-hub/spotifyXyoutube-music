@@ -96,6 +96,8 @@ export function App() {
   const [hologramMode, setHologramMode] = useState<HologramMode>('dancer');
   const [vibeId, setVibeId] = useState<VibeThemeId>('cyberpunk');
   const [searchQuery, setSearchQuery] = useState('');
+  const [libraryInternetResults, setLibraryInternetResults] = useState<Track[]>([]);
+  const [searchingLibInternet, setSearchingLibInternet] = useState(false);
   const [events, setEvents] = useState<ListeningEvent[]>([]);
 
   // Global Discover & Market Radar state
@@ -644,6 +646,29 @@ export function App() {
     });
   }, [tracks, searchQuery, libraryFilter]);
 
+  // Auto-search internet when typing in Library search bar
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!q || q.length < 2) {
+      setLibraryInternetResults([]);
+      return;
+    }
+    let cancelled = false;
+    setSearchingLibInternet(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await searchGlobalMusic(q, 'IN');
+        if (!cancelled) setLibraryInternetResults(res);
+      } finally {
+        if (!cancelled) setSearchingLibInternet(false);
+      }
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [searchQuery]);
+
   const showWrapBadge = isFirstOfMonth() || isNewYearsDay();
 
   return (
@@ -1072,6 +1097,60 @@ export function App() {
                 );
               })}
             </div>
+            {/* Internet Results right inside Library */}
+            {searchQuery.trim().length >= 2 && (
+              <div className="space-y-3 pt-4 border-t border-white/10">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-2">
+                    <Globe className="w-4 h-4" />
+                    Internet Results for "{searchQuery.trim()}"
+                  </h3>
+                  {searchingLibInternet && (
+                    <span className="text-xs text-white/50 animate-pulse">Searching global catalog...</span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {libraryInternetResults.map((track) => {
+                    const active = track.id === currentTrack.id;
+                    return (
+                      <div
+                        key={track.id}
+                        onClick={() => void playTrack(track)}
+                        className={`glass-panel rounded-2xl p-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/10 transition ${
+                          active ? 'ring-1 ring-cyan-400/70 bg-white/10' : ''
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <TrackArtwork
+                            artworkUrl={track.artworkUrl}
+                            title={track.title}
+                            coverGradient={track.coverGradient}
+                            coverEmoji={track.coverEmoji}
+                            className="w-11 h-11 rounded-xl"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-white truncate">{track.title}</p>
+                            <p className="text-xs text-white/60 truncate">
+                              {track.artist} • {track.genre}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void handleSaveToLibrary(track);
+                          }}
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-white/20 text-white shrink-0 cursor-pointer"
+                        >
+                          + Save
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
 

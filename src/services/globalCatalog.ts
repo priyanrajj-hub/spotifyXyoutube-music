@@ -140,26 +140,43 @@ export async function searchGlobalMusic(query: string, country = 'US'): Promise<
   const q = query.trim();
   if (!q) return [];
   const results: Track[] = [];
+  const seen = new Set<string>();
 
-  const [audiusRes, itunesRes] = await Promise.allSettled([
+  const [audiusRes, itunesUsRes, itunesInRes] = await Promise.allSettled([
     fetch(`${AUDIUS_HOST}/v1/tracks/search?query=${encodeURIComponent(q)}&limit=10`).then((r) =>
       r.json()
     ),
     fetch(
-      `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=${country}&media=music&entity=song&limit=20`
+      `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=${country}&media=music&entity=song&limit=18`
     ).then((r) => r.json()),
+    country !== 'IN'
+      ? fetch(
+          `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=IN&media=music&entity=song&limit=12`
+        ).then((r) => r.json())
+      : Promise.resolve({ results: [] }),
   ]);
 
-  if (audiusRes.status === 'fulfilled' && Array.isArray(audiusRes.value?.data)) {
-    for (const item of audiusRes.value.data as AudiusTrack[]) {
-      results.push(mapAudiusTrack(item));
+  const pushUnique = (t: Track | null) => {
+    if (!t || seen.has(t.id)) return;
+    seen.add(t.id);
+    results.push(t);
+  };
+
+  if (itunesUsRes.status === 'fulfilled' && Array.isArray(itunesUsRes.value?.results)) {
+    for (const item of itunesUsRes.value.results as ItunesSong[]) {
+      pushUnique(mapItunesSong(item));
     }
   }
 
-  if (itunesRes.status === 'fulfilled' && Array.isArray(itunesRes.value?.results)) {
-    for (const item of itunesRes.value.results as ItunesSong[]) {
-      const mapped = mapItunesSong(item);
-      if (mapped) results.push(mapped);
+  if (itunesInRes.status === 'fulfilled' && Array.isArray(itunesInRes.value?.results)) {
+    for (const item of itunesInRes.value.results as ItunesSong[]) {
+      pushUnique(mapItunesSong(item));
+    }
+  }
+
+  if (audiusRes.status === 'fulfilled' && Array.isArray(audiusRes.value?.data)) {
+    for (const item of audiusRes.value.data as AudiusTrack[]) {
+      pushUnique(mapAudiusTrack(item));
     }
   }
 
