@@ -76,6 +76,7 @@ export function App() {
   const [upNextIds, setUpNextIds] = useState<string[]>([]);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackSource, setPlaybackSource] = useState<'audio' | 'youtube'>('audio');
+  const [showStageVideo, setShowStageVideo] = useState(false);
   const [djVibes, setDjVibes] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(BUILT_IN_TRACKS[0].duration);
@@ -839,6 +840,22 @@ export function App() {
                     >
                       {reducedMotion ? 'Reduced Motion: ON' : 'Reduced Motion'}
                     </button>
+                    {playbackSource === 'youtube' && (
+                      <button
+                        onClick={() => {
+                          const next = !showStageVideo;
+                          setShowStageVideo(next);
+                          youtubeBridge.setVideoVisible(next);
+                        }}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer ${
+                          showStageVideo
+                            ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200'
+                            : 'bg-white/5 border-white/10 text-white/75 hover:bg-white/15'
+                        }`}
+                      >
+                        {showStageVideo ? 'Hide Music Video' : 'Show Music Video'}
+                      </button>
+                    )}
                   </>
                 ) : (
                   (
@@ -882,6 +899,7 @@ export function App() {
                     bpm={currentTrack.bpm}
                     artist={currentTrack.artist}
                     trackTitle={currentTrack.title}
+                    artworkUrl={currentTrack.artworkUrl}
                     activeLyric={
                       [...currentTrack.lyrics].reverse().find((l) => currentTime >= l.time)?.text || ''
                     }

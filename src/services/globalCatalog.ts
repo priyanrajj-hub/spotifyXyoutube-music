@@ -130,7 +130,7 @@ export async function fetchMarketNewReleases(regionId = 'global'): Promise<Track
     }
   }
 
-  return results;
+  return cleanAndRankTracks(results, region.query);
 }
 
 const SLOP_PATTERNS = [

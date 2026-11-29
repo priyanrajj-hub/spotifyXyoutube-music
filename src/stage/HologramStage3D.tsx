@@ -16,6 +16,7 @@ interface HologramStage3DProps {
   bpm: number;
   artist: string;
   trackTitle: string;
+  artworkUrl?: string;
   activeLyric: string;
   theme: VibeTheme;
   visualizerMode: Visualizer3DMode;
@@ -27,9 +28,9 @@ interface HologramStage3DProps {
 }
 
 const CAMERA_POSITIONS: Record<CameraPreset, [number, number, number]> = {
-  front: [0, 2.0, 5.4],
-  cinematic: [3.6, 2.5, 4.8],
-  top: [0, 6.2, 2.2],
+  front: [0, 1.85, 5.1],
+  cinematic: [3.2, 2.2, 4.4],
+  top: [0, 5.8, 2.1],
 };
 
 function CameraRig({ preset }: { preset: CameraPreset }) {
@@ -37,15 +38,76 @@ function CameraRig({ preset }: { preset: CameraPreset }) {
   useEffect(() => {
     const [x, y, z] = CAMERA_POSITIONS[preset];
     camera.position.set(x, y, z);
-    camera.lookAt(0, 1.3, 0);
+    camera.lookAt(0, 1.25, 0);
   }, [preset, camera]);
   return null;
+}
+
+function FloatingAlbumDisc({
+  artworkUrl,
+  primaryColor,
+  isPlaying,
+}: {
+  artworkUrl?: string;
+  primaryColor: string;
+  isPlaying: boolean;
+}) {
+  const discRef = useRef<THREE.Group>(null);
+  const [texture, setTexture] = useState<THREE.Texture | null>(null);
+
+  useEffect(() => {
+    if (!artworkUrl) {
+      setTexture(null);
+      return;
+    }
+    const loader = new THREE.TextureLoader();
+    loader.setCrossOrigin('anonymous');
+    loader.load(
+      artworkUrl,
+      (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        setTexture(tex);
+      },
+      undefined,
+      () => setTexture(null)
+    );
+  }, [artworkUrl]);
+
+  useFrame((_, delta) => {
+    if (discRef.current) {
+      discRef.current.rotation.y += delta * (isPlaying ? 0.55 : 0.15);
+    }
+  });
+
+  return (
+    <group ref={discRef} position={[-2.15, 1.65, -0.9]}>
+      <mesh>
+        <cylinderGeometry args={[0.58, 0.58, 0.04, 48]} />
+        {texture ? (
+          <meshBasicMaterial map={texture} />
+        ) : (
+          <meshStandardMaterial
+            color={primaryColor}
+            emissive={primaryColor}
+            emissiveIntensity={0.6}
+            metalness={0.6}
+            roughness={0.2}
+          />
+        )}
+      </mesh>
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.61, 0.022, 12, 48]} />
+        <meshBasicMaterial color={primaryColor} />
+      </mesh>
+    </group>
+  );
 }
 
 interface SceneContentProps {
   isPlaying: boolean;
   bpm: number;
   avatar: ArtistAvatarConfig;
+  artworkUrl?: string;
   activeLyric: string;
   visualizerMode: Visualizer3DMode;
   danceIntensity: number;
@@ -58,6 +120,7 @@ const SceneContent: React.FC<SceneContentProps> = ({
   isPlaying,
   bpm,
   avatar,
+  artworkUrl,
   activeLyric,
   visualizerMode,
   danceIntensity,
@@ -68,15 +131,19 @@ const SceneContent: React.FC<SceneContentProps> = ({
   const detectorRef = useRef(new BpmAndBeatDetector());
   const avatarGroupRef = useRef<THREE.Group>(null);
   const headRef = useRef<THREE.Group>(null);
-  const torsoRef = useRef<THREE.Mesh>(null);
+  const upperBodyRef = useRef<THREE.Group>(null);
   const leftArmRef = useRef<THREE.Group>(null);
   const rightArmRef = useRef<THREE.Group>(null);
-  const leftLegRef = useRef<THREE.Mesh>(null);
-  const rightLegRef = useRef<THREE.Mesh>(null);
+  const leftForearmRef = useRef<THREE.Group>(null);
+  const rightForearmRef = useRef<THREE.Group>(null);
+  const leftLegRef = useRef<THREE.Group>(null);
+  const rightLegRef = useRef<THREE.Group>(null);
   const twinTailLRef = useRef<THREE.Mesh>(null);
   const twinTailRRef = useRef<THREE.Mesh>(null);
   const barsGroupRef = useRef<THREE.Group>(null);
   const coneRef = useRef<THREE.Mesh>(null);
+  const beamLRef = useRef<THREE.Mesh>(null);
+  const beamRRef = useRef<THREE.Mesh>(null);
 
   const phaseRef = useRef(0);
   const fpsFramesRef = useRef(0);
@@ -86,10 +153,8 @@ const SceneContent: React.FC<SceneContentProps> = ({
 
   const primaryColor = useMemo(() => new THREE.Color(avatar.colorTheme), [avatar.colorTheme]);
   const secondaryColor = useMemo(() => new THREE.Color(avatar.secondaryColor), [avatar.secondaryColor]);
+  const barCount = quality === 'low' ? 28 : quality === 'med' ? 44 : 64;
 
-  const barCount = quality === 'low' ? 24 : quality === 'med' ? 40 : 64;
-
-  // Holographic Fresnel-style cone shader
   const coneMaterial = useMemo(() => {
     return new THREE.ShaderMaterial({
       transparent: true,
@@ -112,8 +177,8 @@ const SceneContent: React.FC<SceneContentProps> = ({
         uniform float uTime;
         varying vec2 vUv;
         void main() {
-          float fade = smoothstep(0.0, 0.9, 1.0 - vUv.y) * 0.28;
-          float scan = 0.8 + 0.2 * sin(vUv.y * 80.0 - uTime * 6.0);
+          float fade = smoothstep(0.0, 0.95, 1.0 - vUv.y) * 0.22;
+          float scan = 0.85 + 0.15 * sin(vUv.y * 90.0 - uTime * 5.0);
           gl_FragColor = vec4(uColor, fade * scan);
         }
       `,
@@ -128,7 +193,6 @@ const SceneContent: React.FC<SceneContentProps> = ({
     latestDanceStateRef.current = beatInfo.danceState;
     latestBpmRef.current = isPlaying ? beatInfo.bpm : bpm;
 
-    // FPS tracking
     fpsFramesRef.current += 1;
     const now = performance.now();
     if (now - fpsTimeRef.current >= 1000) {
@@ -139,7 +203,7 @@ const SceneContent: React.FC<SceneContentProps> = ({
     }
 
     const effectiveBpm = isPlaying ? beatInfo.bpm : 60;
-    const speed = (effectiveBpm / 60) * (isPlaying ? 1 : 0.25) * (reducedMotion ? 0.35 : 1);
+    const speed = (effectiveBpm / 60) * (isPlaying ? 1 : 0.22) * (reducedMotion ? 0.35 : 1);
     phaseRef.current += dt * speed * Math.PI;
     const t = phaseRef.current;
 
@@ -147,57 +211,68 @@ const SceneContent: React.FC<SceneContentProps> = ({
       coneMaterial.uniforms.uTime.value += dt;
     }
 
-    const energy = isPlaying ? metrics.energy : 0.08;
-    const bass = isPlaying ? metrics.bass : 0.08;
-    const treble = isPlaying ? metrics.treble : 0.05;
+    const energy = isPlaying ? metrics.energy : 0.1;
+    const bass = isPlaying ? metrics.bass : 0.1;
+    const treble = isPlaying ? metrics.treble : 0.08;
     const amp = danceIntensity * (reducedMotion ? 0.3 : 1);
 
-    // Articulated 3D Avatar Dance Choreography
+    // Sleek articulated concert dance
     if (avatarGroupRef.current) {
-      const bounce = Math.abs(Math.sin(t * 2)) * (0.08 + bass * 0.25) * amp;
-      const sway = Math.sin(t) * (0.14 + energy * 0.22) * amp;
+      const bounce = Math.abs(Math.sin(t * 2)) * (0.05 + bass * 0.16) * amp;
+      const sway = Math.sin(t) * (0.1 + energy * 0.16) * amp;
       avatarGroupRef.current.position.y = bounce;
       avatarGroupRef.current.position.x = sway;
-      avatarGroupRef.current.rotation.y = Math.sin(t * 0.5) * 0.32 * amp;
+      avatarGroupRef.current.rotation.y = Math.sin(t * 0.5) * 0.28 * amp;
+    }
+
+    if (upperBodyRef.current) {
+      upperBodyRef.current.rotation.z = Math.sin(t) * 0.08 * amp;
+      upperBodyRef.current.rotation.x = Math.cos(t * 2) * 0.05 * amp;
     }
 
     if (headRef.current) {
-      headRef.current.rotation.x = Math.sin(t * 2) * (0.1 + bass * 0.2) * amp;
-      headRef.current.rotation.z = Math.cos(t) * 0.08 * amp;
-    }
-
-    if (torsoRef.current) {
-      torsoRef.current.rotation.z = Math.sin(t) * 0.1 * amp;
+      headRef.current.rotation.x = Math.sin(t * 2) * (0.08 + bass * 0.15) * amp;
+      headRef.current.rotation.y = Math.sin(t * 0.7) * 0.15 * amp;
     }
 
     if (leftArmRef.current && rightArmRef.current) {
-      leftArmRef.current.rotation.z = 0.35 + Math.sin(t * 1.5) * (0.55 + treble * 0.7) * amp;
-      leftArmRef.current.rotation.x = Math.cos(t) * 0.4 * amp;
-      rightArmRef.current.rotation.z = -0.35 - Math.cos(t * 1.5) * (0.55 + bass * 0.7) * amp;
-      rightArmRef.current.rotation.x = Math.sin(t) * 0.4 * amp;
+      leftArmRef.current.rotation.z = 0.25 + Math.sin(t * 1.5) * (0.45 + treble * 0.5) * amp;
+      leftArmRef.current.rotation.x = Math.cos(t) * 0.35 * amp;
+      rightArmRef.current.rotation.z = -0.25 - Math.cos(t * 1.5) * (0.45 + bass * 0.5) * amp;
+      rightArmRef.current.rotation.x = Math.sin(t) * 0.35 * amp;
+    }
+
+    if (leftForearmRef.current && rightForearmRef.current) {
+      leftForearmRef.current.rotation.x = -0.55 - Math.abs(Math.sin(t * 2)) * 0.45 * amp;
+      rightForearmRef.current.rotation.x = -0.55 - Math.abs(Math.cos(t * 2)) * 0.45 * amp;
     }
 
     if (leftLegRef.current && rightLegRef.current) {
-      leftLegRef.current.rotation.x = Math.sin(t * 2) * 0.18 * amp;
-      rightLegRef.current.rotation.x = -Math.sin(t * 2) * 0.18 * amp;
+      leftLegRef.current.rotation.x = Math.sin(t * 2) * 0.14 * amp;
+      rightLegRef.current.rotation.x = -Math.sin(t * 2) * 0.14 * amp;
     }
 
-    // Secondary spring motion for Miku twin-tails
     if (twinTailLRef.current && twinTailRRef.current) {
-      twinTailLRef.current.rotation.z = 0.25 + Math.sin(t * 2 - 0.5) * 0.28 * amp;
-      twinTailRRef.current.rotation.z = -0.25 - Math.sin(t * 2 - 0.5) * 0.28 * amp;
+      twinTailLRef.current.rotation.z = 0.22 + Math.sin(t * 2 - 0.5) * 0.24 * amp;
+      twinTailRRef.current.rotation.z = -0.22 - Math.sin(t * 2 - 0.5) * 0.24 * amp;
     }
 
-    // 3D Visualizer Bars (Ring / Tunnel / Galaxy / Rain)
+    // Sweeping concert stage beams
+    if (beamLRef.current && beamRRef.current) {
+      beamLRef.current.rotation.z = -0.35 + Math.sin(t * 0.6) * 0.22;
+      beamRRef.current.rotation.z = 0.35 - Math.sin(t * 0.6) * 0.22;
+    }
+
+    // 3D Visualizer Bars
     if (barsGroupRef.current) {
-      barsGroupRef.current.rotation.y += dt * (visualizerMode === 'galaxy' ? 0.45 : 0.18);
+      barsGroupRef.current.rotation.y += dt * (visualizerMode === 'galaxy' ? 0.4 : 0.15);
       const children = barsGroupRef.current.children;
       for (let i = 0; i < children.length; i++) {
         const mesh = children[i] as THREE.Mesh;
         const spec = isPlaying
           ? (metrics.spectrum[i % metrics.spectrum.length] || 0) / 255
-          : 0.12 + 0.08 * Math.sin(t + i * 0.3);
-        const h = 0.15 + spec * 1.9;
+          : 0.14 + 0.08 * Math.sin(t + i * 0.3);
+        const h = 0.14 + spec * 1.8;
         mesh.scale.y = h;
         if (visualizerMode === 'rain') {
           mesh.position.y = 2.6 - ((now * 0.002 + i * 0.2) % 2.6);
@@ -210,134 +285,204 @@ const SceneContent: React.FC<SceneContentProps> = ({
 
   return (
     <>
-      <color attach="background" args={['#05050b']} />
-      <fog attach="fog" args={['#05050b', 6, 18]} />
-      <ambientLight intensity={0.45} />
-      <pointLight position={[0, 4, 2]} intensity={2.2} color={primaryColor} />
-      <pointLight position={[-3, 2, -2]} intensity={1.6} color={secondaryColor} />
+      <color attach="background" args={['#04050a']} />
+      <fog attach="fog" args={['#04050a', 7, 19]} />
+      <ambientLight intensity={0.55} />
+      <pointLight position={[0, 4.2, 2.5]} intensity={2.4} color={primaryColor} />
+      <pointLight position={[-3, 2.5, -2]} intensity={1.8} color={secondaryColor} />
+      <pointLight position={[3, 2.5, -2]} intensity={1.5} color={primaryColor} />
 
       <CameraRig preset="front" />
-      <OrbitControls enableDamping dampingFactor={0.07} minDistance={2.8} maxDistance={10} />
+      <OrbitControls enableDamping dampingFactor={0.07} minDistance={2.8} maxDistance={9.5} />
 
-      {/* Reflective Cyber Grid Floor */}
-      <gridHelper args={[24, 32, avatar.colorTheme, '#17192d']} position={[0, 0, 0]} />
+      {/* Crisp Glass Concert Grid Floor */}
+      <gridHelper args={[24, 36, avatar.colorTheme, '#15182c']} position={[0, 0, 0]} />
 
-      {/* Circular Hologram Projector Pedestal */}
+      {/* Multi-Ring Hologram Projector Pedestal */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
-        <ringGeometry args={[1.35, 1.5, 64]} />
+        <ringGeometry args={[1.38, 1.5, 64]} />
         <meshBasicMaterial color={avatar.colorTheme} side={THREE.DoubleSide} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]}>
-        <ringGeometry args={[0.9, 0.96, 64]} />
+        <ringGeometry args={[0.92, 0.98, 64]} />
         <meshBasicMaterial color={avatar.secondaryColor} side={THREE.DoubleSide} />
       </mesh>
 
       {/* Volumetric Hologram Cone */}
-      <mesh ref={coneRef} position={[0, 1.6, 0]} material={coneMaterial}>
-        <cylinderGeometry args={[0.55, 1.45, 3.2, 48, 1, true]} />
+      <mesh ref={coneRef} position={[0, 1.55, 0]} material={coneMaterial}>
+        <cylinderGeometry args={[0.5, 1.45, 3.1, 48, 1, true]} />
       </mesh>
 
-      {/* Articulated 3D Hologram Performer */}
-      <group ref={avatarGroupRef} position={[0, 0, 0]}>
-        {/* Legs */}
-        <mesh ref={leftLegRef} position={[-0.18, 0.45, 0]}>
-          <capsuleGeometry args={[0.075, 0.58, 6, 12]} />
-          <meshStandardMaterial
-            color={avatar.colorTheme}
-            emissive={avatar.colorTheme}
-            emissiveIntensity={0.85}
-            wireframe={avatar.style === 'hologram'}
-          />
-        </mesh>
-        <mesh ref={rightLegRef} position={[0.18, 0.45, 0]}>
-          <capsuleGeometry args={[0.075, 0.58, 6, 12]} />
-          <meshStandardMaterial
-            color={avatar.colorTheme}
-            emissive={avatar.colorTheme}
-            emissiveIntensity={0.85}
-            wireframe={avatar.style === 'hologram'}
-          />
-        </mesh>
+      {/* Concert Sweeping Spotlights */}
+      <mesh ref={beamLRef} position={[-2.2, 2.4, -1.6]}>
+        <coneGeometry args={[0.7, 4.5, 24, 1, true]} />
+        <meshBasicMaterial
+          color={avatar.colorTheme}
+          transparent
+          opacity={0.07}
+          side={THREE.DoubleSide}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh ref={beamRRef} position={[2.2, 2.4, -1.6]}>
+        <coneGeometry args={[0.7, 4.5, 24, 1, true]} />
+        <meshBasicMaterial
+          color={avatar.secondaryColor}
+          transparent
+          opacity={0.07}
+          side={THREE.DoubleSide}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
 
-        {/* Torso */}
-        <mesh ref={torsoRef} position={[0, 1.12, 0]}>
-          <capsuleGeometry args={[0.2, 0.55, 8, 16]} />
+      {/* Rotating Album Art Hologram Disc */}
+      <FloatingAlbumDisc
+        artworkUrl={artworkUrl}
+        primaryColor={avatar.colorTheme}
+        isPlaying={isPlaying}
+      />
+
+      {/* Sleek Articulated 3D Hologram Performer */}
+      <group ref={avatarGroupRef} position={[0, 0, 0]}>
+        {/* Pelvis / Hip Core */}
+        <mesh position={[0, 0.82, 0]}>
+          <cylinderGeometry args={[0.14, 0.16, 0.14, 16]} />
           <meshStandardMaterial
             color={avatar.secondaryColor}
             emissive={avatar.secondaryColor}
-            emissiveIntensity={0.95}
-            transparent
-            opacity={0.88}
+            emissiveIntensity={0.8}
           />
         </mesh>
 
-        {/* Left & Right Articulated Arms */}
-        <group ref={leftArmRef} position={[-0.3, 1.38, 0]}>
-          <mesh position={[-0.12, -0.22, 0]}>
-            <capsuleGeometry args={[0.06, 0.44, 6, 10]} />
+        {/* Left & Right Legs with Foot Glow */}
+        <group ref={leftLegRef} position={[-0.14, 0.76, 0]}>
+          <mesh position={[0, -0.34, 0]}>
+            <cylinderGeometry args={[0.065, 0.048, 0.66, 14]} />
             <meshStandardMaterial
               color={avatar.colorTheme}
               emissive={avatar.colorTheme}
-              emissiveIntensity={1}
+              emissiveIntensity={0.85}
+              transparent
+              opacity={0.9}
             />
           </mesh>
-        </group>
-        <group ref={rightArmRef} position={[0.3, 1.38, 0]}>
-          <mesh position={[0.12, -0.22, 0]}>
-            <capsuleGeometry args={[0.06, 0.44, 6, 10]} />
-            <meshStandardMaterial
-              color={avatar.colorTheme}
-              emissive={avatar.colorTheme}
-              emissiveIntensity={1}
-            />
+          <mesh position={[0, -0.68, 0.04]}>
+            <boxGeometry args={[0.11, 0.06, 0.18]} />
+            <meshBasicMaterial color="#ffffff" />
           </mesh>
         </group>
 
-        {/* Head + Cyber Visor + Optional Miku Twin-Tails */}
-        <group ref={headRef} position={[0, 1.72, 0]}>
-          <mesh>
-            <sphereGeometry args={[0.19, 24, 24]} />
+        <group ref={rightLegRef} position={[0.14, 0.76, 0]}>
+          <mesh position={[0, -0.34, 0]}>
+            <cylinderGeometry args={[0.065, 0.048, 0.66, 14]} />
             <meshStandardMaterial
               color={avatar.colorTheme}
               emissive={avatar.colorTheme}
-              emissiveIntensity={0.9}
+              emissiveIntensity={0.85}
               transparent
-              opacity={0.92}
+              opacity={0.9}
             />
           </mesh>
-          {/* Neon Visor */}
-          <mesh position={[0, 0.02, 0.16]}>
-            <boxGeometry args={[0.22, 0.055, 0.05]} />
+          <mesh position={[0, -0.68, 0.04]}>
+            <boxGeometry args={[0.11, 0.06, 0.18]} />
+            <meshBasicMaterial color="#ffffff" />
+          </mesh>
+        </group>
+
+        {/* Upper Body */}
+        <group ref={upperBodyRef} position={[0, 0.9, 0]}>
+          {/* Tapered Cyber Torso */}
+          <mesh position={[0, 0.26, 0]}>
+            <cylinderGeometry args={[0.21, 0.13, 0.5, 18]} />
+            <meshStandardMaterial
+              color={avatar.secondaryColor}
+              emissive={avatar.secondaryColor}
+              emissiveIntensity={0.85}
+              transparent
+              opacity={0.9}
+            />
+          </mesh>
+          {/* Glowing Chest Core */}
+          <mesh position={[0, 0.32, 0.17]}>
+            <octahedronGeometry args={[0.07, 0]} />
             <meshBasicMaterial color="#ffffff" />
           </mesh>
 
-          {avatar.avatarShape === 'miku-twintail' && (
-            <>
-              <mesh ref={twinTailLRef} position={[-0.24, -0.18, -0.05]}>
-                <coneGeometry args={[0.08, 0.72, 12]} />
-                <meshStandardMaterial
-                  color="#39c5bb"
-                  emissive="#00f5d4"
-                  emissiveIntensity={1.1}
-                />
+          {/* Left Arm + Forearm + Hand Orb */}
+          <group ref={leftArmRef} position={[-0.25, 0.46, 0]}>
+            <mesh position={[-0.04, -0.14, 0]}>
+              <cylinderGeometry args={[0.05, 0.042, 0.28, 12]} />
+              <meshStandardMaterial color={avatar.colorTheme} emissive={avatar.colorTheme} emissiveIntensity={0.95} />
+            </mesh>
+            <group ref={leftForearmRef} position={[-0.04, -0.28, 0]}>
+              <mesh position={[0, -0.13, 0]}>
+                <cylinderGeometry args={[0.042, 0.035, 0.26, 12]} />
+                <meshStandardMaterial color={avatar.secondaryColor} emissive={avatar.secondaryColor} emissiveIntensity={1} />
               </mesh>
-              <mesh ref={twinTailRRef} position={[0.24, -0.18, -0.05]}>
-                <coneGeometry args={[0.08, 0.72, 12]} />
-                <meshStandardMaterial
-                  color="#39c5bb"
-                  emissive="#00f5d4"
-                  emissiveIntensity={1.1}
-                />
+              <mesh position={[0, -0.27, 0]}>
+                <sphereGeometry args={[0.045, 12, 12]} />
+                <meshBasicMaterial color="#ffffff" />
               </mesh>
-            </>
-          )}
+            </group>
+          </group>
+
+          {/* Right Arm + Forearm + Hand Orb */}
+          <group ref={rightArmRef} position={[0.25, 0.46, 0]}>
+            <mesh position={[0.04, -0.14, 0]}>
+              <cylinderGeometry args={[0.05, 0.042, 0.28, 12]} />
+              <meshStandardMaterial color={avatar.colorTheme} emissive={avatar.colorTheme} emissiveIntensity={0.95} />
+            </mesh>
+            <group ref={rightForearmRef} position={[0.04, -0.28, 0]}>
+              <mesh position={[0, -0.13, 0]}>
+                <cylinderGeometry args={[0.042, 0.035, 0.26, 12]} />
+                <meshStandardMaterial color={avatar.secondaryColor} emissive={avatar.secondaryColor} emissiveIntensity={1} />
+              </mesh>
+              <mesh position={[0, -0.27, 0]}>
+                <sphereGeometry args={[0.045, 12, 12]} />
+                <meshBasicMaterial color="#ffffff" />
+              </mesh>
+            </group>
+          </group>
+
+          {/* Head + Sleek Visor + Optional Miku Twin-Tails */}
+          <group ref={headRef} position={[0, 0.68, 0]}>
+            <mesh>
+              <sphereGeometry args={[0.165, 24, 24]} />
+              <meshStandardMaterial
+                color={avatar.colorTheme}
+                emissive={avatar.colorTheme}
+                emissiveIntensity={0.9}
+                transparent
+                opacity={0.94}
+              />
+            </mesh>
+            <mesh position={[0, 0.015, 0.14]}>
+              <boxGeometry args={[0.19, 0.048, 0.05]} />
+              <meshBasicMaterial color="#ffffff" />
+            </mesh>
+
+            {avatar.avatarShape === 'miku-twintail' && (
+              <>
+                <mesh ref={twinTailLRef} position={[-0.22, -0.18, -0.04]}>
+                  <coneGeometry args={[0.075, 0.72, 14]} />
+                  <meshStandardMaterial color="#39c5bb" emissive="#00f5d4" emissiveIntensity={1.15} />
+                </mesh>
+                <mesh ref={twinTailRRef} position={[0.22, -0.18, -0.04]}>
+                  <coneGeometry args={[0.075, 0.72, 14]} />
+                  <meshStandardMaterial color="#39c5bb" emissive="#00f5d4" emissiveIntensity={1.15} />
+                </mesh>
+              </>
+            )}
+          </group>
         </group>
       </group>
 
       {/* 3D Neon Artist Signage */}
       <Text
-        position={[0, 2.35, -0.8]}
-        fontSize={0.26}
+        position={[0, 2.38, -0.85]}
+        fontSize={0.25}
         color={avatar.colorTheme}
         anchorX="center"
         anchorY="middle"
@@ -348,7 +493,7 @@ const SceneContent: React.FC<SceneContentProps> = ({
       {/* Floating 3D Lyric Line */}
       {activeLyric && (
         <Text
-          position={[0, 0.35, 1.65]}
+          position={[0, 0.28, 1.65]}
           fontSize={0.14}
           maxWidth={4.2}
           color="#ffffff"
@@ -365,32 +510,31 @@ const SceneContent: React.FC<SceneContentProps> = ({
           const angle = (i / barCount) * Math.PI * 2;
           const radius =
             visualizerMode === 'tunnel'
-              ? 2.6 + (i % 3) * 0.45
+              ? 2.55 + (i % 3) * 0.42
               : visualizerMode === 'galaxy'
-              ? 1.6 + (i / barCount) * 2.1
-              : 1.9;
+              ? 1.55 + (i / barCount) * 2.1
+              : 1.85;
           const x = Math.cos(angle) * radius;
           const z = Math.sin(angle) * radius;
           return (
             <mesh key={i} position={[x, 0.25, z]}>
-              <boxGeometry args={[0.07, 1, 0.07]} />
+              <boxGeometry args={[0.065, 1, 0.065]} />
               <meshStandardMaterial
                 color={i % 2 === 0 ? avatar.colorTheme : avatar.secondaryColor}
                 emissive={i % 2 === 0 ? avatar.colorTheme : avatar.secondaryColor}
-                emissiveIntensity={1.1}
+                emissiveIntensity={1.15}
               />
             </mesh>
           );
         })}
       </group>
 
-      {/* Ambient Hologram Sparkles / Concert Confetti */}
       {!reducedMotion && (
         <Sparkles
-          count={quality === 'low' ? 30 : quality === 'med' ? 70 : 120}
-          scale={[6, 4, 6]}
-          size={2.5}
-          speed={isPlaying ? 1.2 : 0.3}
+          count={quality === 'low' ? 35 : quality === 'med' ? 75 : 130}
+          scale={[6.5, 4.2, 6.5]}
+          size={2.4}
+          speed={isPlaying ? 1.25 : 0.28}
           color={avatar.colorTheme}
         />
       )}
@@ -403,6 +547,7 @@ export const HologramStage3D: React.FC<HologramStage3DProps> = ({
   bpm,
   artist,
   trackTitle,
+  artworkUrl,
   activeLyric,
   theme,
   visualizerMode,
@@ -428,15 +573,16 @@ export const HologramStage3D: React.FC<HologramStage3DProps> = ({
   };
 
   return (
-    <div className="relative w-full h-full min-h-[380px] rounded-2xl overflow-hidden border border-white/10 bg-[#05050b] shadow-2xl">
+    <div className="relative w-full h-full min-h-[380px] rounded-2xl overflow-hidden border border-white/10 bg-[#04050a] shadow-2xl">
       <Canvas
         dpr={quality === 'low' ? 1 : quality === 'med' ? [1, 1.5] : [1, 2]}
-        camera={{ position: CAMERA_POSITIONS[cameraPreset], fov: 48 }}
+        camera={{ position: CAMERA_POSITIONS[cameraPreset], fov: 46 }}
       >
         <SceneContent
           isPlaying={isPlaying}
           bpm={bpm}
           avatar={avatar}
+          artworkUrl={artworkUrl}
           activeLyric={activeLyric}
           visualizerMode={visualizerMode}
           danceIntensity={danceIntensity}
@@ -458,14 +604,12 @@ export const HologramStage3D: React.FC<HologramStage3DProps> = ({
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/10 text-[11px] font-mono text-cyan-300">
-            {liveBpm} BPM • {fps} FPS • {quality.toUpperCase()}
-          </span>
-        </div>
+        <span className="px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/10 text-[11px] font-mono text-cyan-300">
+          {liveBpm} BPM • {fps} FPS • {quality.toUpperCase()}
+        </span>
       </div>
 
-      {/* Bottom Disclaimer & Attribution */}
+      {/* Bottom Info & Attribution */}
       <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2 pointer-events-none">
         <div>
           <p className="text-[11px] uppercase tracking-widest text-white/50">Now Projecting</p>

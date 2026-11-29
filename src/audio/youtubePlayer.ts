@@ -41,6 +41,28 @@ class YouTubeEmbedBridge {
     this.onEndedCb = cb;
   }
 
+  public setVideoVisible(visible: boolean) {
+    const el = document.getElementById('aizen-yt-embed-host');
+    if (!el) return;
+    if (visible) {
+      el.style.opacity = '1';
+      el.style.pointerEvents = 'auto';
+      el.style.width = '320px';
+      el.style.height = '180px';
+      el.style.bottom = '96px';
+      el.style.right = '24px';
+      el.style.border = '2px solid #00f5d4';
+      el.style.boxShadow = '0 0 28px rgba(0, 245, 212, 0.45)';
+    } else {
+      el.style.opacity = '0.01';
+      el.style.pointerEvents = 'none';
+      el.style.width = '200px';
+      el.style.height = '112px';
+      el.style.border = 'none';
+      el.style.boxShadow = 'none';
+    }
+  }
+
   private ensurePlayer(): Promise<YTPlayer> {
     if (this.player) return Promise.resolve(this.player);
     if (this.readyPromise) return this.readyPromise;
