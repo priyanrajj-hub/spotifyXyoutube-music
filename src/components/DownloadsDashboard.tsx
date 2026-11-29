@@ -8,7 +8,12 @@ import {
   Link as LinkIcon,
   Play,
   Zap,
+  FolderOpen,
+  FileText,
+  Save,
 } from 'lucide-react';
+import { getAudioBlob } from '../utils/indexedDb';
+import { generateSynthWavBlob } from '../audio/synthGenerator';
 import { Track, VibeTheme } from '../types';
 
 interface DownloadsDashboardProps {
@@ -39,11 +44,13 @@ export const DownloadsDashboard: React.FC<DownloadsDashboardProps> = ({
   onAddStreamUrl,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const folderInputRef = useRef<HTMLInputElement | null>(null);
   const [streamUrl, setStreamUrl] = useState('');
   const [streamTitle, setStreamTitle] = useState('');
   const [streamArtist, setStreamArtist] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [downloadingAll, setDownloadingAll] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const downloadedTracks = tracks.filter((t) => t.downloaded);
   const totalBytes = downloadedTracks.reduce((acc, t) => acc + (t.sizeBytes || 0), 0);
@@ -61,8 +68,41 @@ export const DownloadsDashboard: React.FC<DownloadsDashboardProps> = ({
     setStreamArtist('');
   };
 
+  const handleSaveToPc = async (track: Track) => {
+    try {
+      let blob = await getAudioBlob(track.id);
+      if (!blob && track.sourceType === 'synth' && track.synthPreset) {
+        blob = generateSynthWavBlob(track.synthPreset, track.duration);
+      } else if (!blob && track.audioUrl) {
+        const res = await fetch(track.audioUrl);
+        blob = await res.blob();
+      }
+      if (!blob) {
+        setStatusMsg(`Cannot export "${track.title}" directly (external host restriction).`);
+        return;
+      }
+      const ext = blob.type.includes('mpeg') ? 'mp3' : blob.type.includes('ogg') ? 'ogg' : 'wav';
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${track.title.replace(/[^a-z0-9-_ ]/gi, '')}.${ext}`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatusMsg(`Downloaded "${track.title}.${ext}" to your PC.`);
+    } catch {
+      setStatusMsg(`Download blocked by external CORS host for "${track.title}".`);
+    }
+  };
+
   return (
     <div className="space-y-6">
+      {statusMsg && (
+        <div className="px-4 py-2.5 rounded-xl bg-cyan-500/15 border border-cyan-400/30 text-xs text-cyan-200 flex items-center justify-between">
+          <span>{statusMsg}</span>
+          <button onClick={() => setStatusMsg(null)} className="text-white/60 hover:text-white cursor-pointer">✕</button>
+        </div>
+      )}
+
       {/* Top Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="glass-panel rounded-2xl p-5 flex items-center gap-4">
@@ -95,10 +135,10 @@ export const DownloadsDashboard: React.FC<DownloadsDashboardProps> = ({
 
         <div className="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs uppercase tracking-wider text-white/50">Quick Actions</span>
+            <span className="text-xs uppercase tracking-wider text-white/50">Import & Cache</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               onClick={async () => {
                 setDownloadingAll(true);
@@ -109,7 +149,7 @@ export const DownloadsDashboard: React.FC<DownloadsDashboardProps> = ({
               className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-white transition cursor-pointer disabled:opacity-50 whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5 shrink-0" />
-              {downloadingAll ? 'Caching...' : 'Download All'}
+              {downloadingAll ? 'Caching...' : 'Cache All'}
             </button>
             <button
               onClick={() => fileInputRef.current?.click()}
@@ -117,13 +157,34 @@ export const DownloadsDashboard: React.FC<DownloadsDashboardProps> = ({
               style={{ backgroundColor: theme.primary }}
             >
               <Upload className="w-3.5 h-3.5 shrink-0" />
-              Import MP3/WAV
+              Files (MP3/FLAC)
+            </button>
+            <button
+              onClick={() => folderInputRef.current?.click()}
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/15 border border-white/10 text-white transition cursor-pointer whitespace-nowrap"
+            >
+              <FolderOpen className="w-3.5 h-3.5 shrink-0" style={{ color: theme.secondary }} />
+              Import Entire Music Folder
             </button>
             <input
               ref={fileInputRef}
               type="file"
+              accept="audio/*,.lrc"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                if (e.target.files && e.target.files.length > 0) {
+                  void onImportFiles(e.target.files);
+                  e.target.value = '';
+                }
+              }}
+            />
+            <input
+              ref={folderInputRef}
+              type="file"
               accept="audio/*"
               multiple
+              webkitdirectory=""
               className="hidden"
               onChange={(e) => {
                 if (e.target.files && e.target.files.length > 0) {
@@ -175,7 +236,8 @@ export const DownloadsDashboard: React.FC<DownloadsDashboardProps> = ({
       {/* Downloads Table */}
       <div className="glass-panel rounded-2xl overflow-hidden">
         <div className="px-5 py-3.5 border-b border-white/10 flex items-center justify-between">
-          <h3 className="text-sm font-bold uppercase tracking-wider text-white/90">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-white/90 flex items-center gap-2">
+            <FileText className="w-4 h-4 text-cyan-300" />
             Downloads & Offline Cache Manager
           </h3>
           <span className="text-xs text-white/50">
@@ -209,16 +271,24 @@ export const DownloadsDashboard: React.FC<DownloadsDashboardProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 shrink-0">
+                <div className="flex items-center gap-2 shrink-0">
                   {track.downloaded ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                    <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                       <CheckCircle2 className="w-3 h-3" /> Offline Ready
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/5 text-white/50">
+                    <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/5 text-white/50">
                       Not Cached
                     </span>
                   )}
+
+                  <button
+                    onClick={() => void handleSaveToPc(track)}
+                    className="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-white/80 hover:text-white transition cursor-pointer"
+                    title="Download audio file to PC"
+                  >
+                    <Save className="w-4 h-4" />
+                  </button>
 
                   <button
                     disabled={isBusy}
@@ -232,7 +302,7 @@ export const DownloadsDashboard: React.FC<DownloadsDashboardProps> = ({
                         ? 'bg-rose-500/15 hover:bg-rose-500/30 text-rose-300'
                         : 'bg-cyan-500/15 hover:bg-cyan-500/30 text-cyan-300'
                     }`}
-                    title={track.downloaded ? 'Remove from offline cache' : 'Download for offline playback'}
+                    title={track.downloaded ? 'Remove from offline cache' : 'Cache for offline playback'}
                   >
                     {track.downloaded ? <Trash2 className="w-4 h-4" /> : <Download className="w-4 h-4" />}
                   </button>

@@ -11,6 +11,7 @@ import httpx
 
 from .ai import generate_podcast_intelligence
 from .models import CachedTranscript, PodcastIntelligenceCache, UserNote, get_session, init_db
+from .rag import answer_with_rag
 from .search.engine import search_engine
 from .providers.music_providers import (
     search_audius,
@@ -117,6 +118,16 @@ async def translate_lyrics(req: TranslateRequest) -> Dict[str, Any]:
         )
 
     return {"translations": list(translated_lines), "targetLang": tl}
+
+
+class RagQuery(BaseModel):
+    question: str
+    extra_docs: List[Dict[str, str]] = []
+
+
+@app.post("/api/rag/ask")
+async def rag_ask(req: RagQuery) -> Dict[str, Any]:
+    return await answer_with_rag(req.question, req.extra_docs)
 
 
 @app.get("/api/health/providers")

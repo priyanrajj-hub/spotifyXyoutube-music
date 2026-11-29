@@ -31,6 +31,33 @@ export const GrowthHub: React.FC<GrowthHubProps> = ({ theme, onOpenPodcastSearch
   const [completedToday, setCompletedToday] = useState(false);
   const [loadingCat, setLoadingCat] = useState<string | null>(null);
   const [discoveredShows, setDiscoveredShows] = useState<PodcastShow[]>([]);
+  const [ragQuestion, setRagQuestion] = useState('');
+  const [ragAnswer, setRagAnswer] = useState<string | null>(null);
+  const [ragLoading, setRagLoading] = useState(false);
+
+  const handleAskRag = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ragQuestion.trim()) return;
+    setRagLoading(true);
+    try {
+      const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+      const resp = await fetch(`${apiBase}/api/rag/ask`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: ragQuestion.trim(), extra_docs: [] }),
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        setRagAnswer(data.answer);
+      } else {
+        setRagAnswer('Backend RAG service returned an error.');
+      }
+    } catch {
+      setRagAnswer('Start the FastAPI backend (port 8000) to query your indexed transcripts, lyrics & notes.');
+    } finally {
+      setRagLoading(false);
+    }
+  };
 
   const handleCategoryClick = async (cat: (typeof CATEGORIES)[number]) => {
     setLoadingCat(cat.id);
@@ -68,6 +95,36 @@ export const GrowthHub: React.FC<GrowthHubProps> = ({ theme, onOpenPodcastSearch
           </div>
         </div>
       </div>
+
+      {/* Grounded RAG Pipeline Q&A (Zero Hallucination) */}
+      <form onSubmit={handleAskRag} className="glass-panel rounded-2xl p-5 space-y-3">
+        <div className="flex items-center gap-2">
+          <Brain className="w-4 h-4 text-cyan-300" />
+          <h3 className="text-sm font-bold text-white">Ask AIZEN (Grounded RAG — Zero Hallucination)</h3>
+        </div>
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={ragQuestion}
+            onChange={(e) => setRagQuestion(e.target.value)}
+            placeholder="Ask across your indexed lyrics, podcast transcripts & pinned notes (e.g. 'habits', 'Anirudh gym', 'rain')..."
+            className="flex-1 bg-black/40 border border-white/15 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
+          />
+          <button
+            type="submit"
+            disabled={ragLoading}
+            className="px-4 py-2 rounded-xl text-xs font-bold text-black cursor-pointer disabled:opacity-50"
+            style={{ backgroundColor: theme.secondary }}
+          >
+            {ragLoading ? 'Searching...' : 'Ask RAG'}
+          </button>
+        </div>
+        {ragAnswer && (
+          <pre className="whitespace-pre-wrap text-xs text-emerald-200 bg-black/40 border border-emerald-500/25 rounded-xl p-3 font-sans">
+            {ragAnswer}
+          </pre>
+        )}
+      </form>
 
       {/* Curated Discovery Categories */}
       <div className="space-y-3">
