@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Disc3,
   Download,
+  Globe,
   Heart,
   Library,
   ListPlus,
+  Mic2,
   Moon,
   Palette,
   Pause,
@@ -25,11 +27,19 @@ import {
 import { audioEngine } from './audio/zeroDelayEngine';
 import { generateSynthWavBlob } from './audio/synthGenerator';
 import { AudioLabModal } from './components/AudioLabModal';
+import { DiscoverHub } from './components/DiscoverHub';
 import { DownloadsDashboard } from './components/DownloadsDashboard';
 import { HologramStage } from './components/HologramStage';
 import { LyricsPanel } from './components/LyricsPanel';
+import { PodcastsHub } from './components/PodcastsHub';
 import { WrapDashboard } from './components/WrapDashboard';
 import { BUILT_IN_TRACKS, VIBE_THEMES } from './data/builtInTracks';
+import {
+  fetchMarketNewReleases,
+  fetchSyncedLyrics,
+  LANGUAGE_REGIONS,
+  searchGlobalMusic,
+} from './services/globalCatalog';
 import { HologramMode, ListeningEvent, NavTab, Track, VibeThemeId } from './types';
 import {
   deleteAudioBlob,
@@ -44,6 +54,7 @@ import { getMonthKey, getYearKey, isFirstOfMonth, isNewYearsDay } from './utils/
 
 export function App() {
   const [tracks, setTracks] = useState<Track[]>(BUILT_IN_TRACKS);
+  const [externalTrack, setExternalTrack] = useState<Track | null>(null);
   const [currentTrackId, setCurrentTrackId] = useState<string>(BUILT_IN_TRACKS[0].id);
   const [upNextIds, setUpNextIds] = useState<string[]>([]);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -61,7 +72,15 @@ export function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [events, setEvents] = useState<ListeningEvent[]>([]);
 
-  // Audio Lab state (6-Band EQ, Speed, Sleep Timer)
+  // Global Discover & Market Radar state
+  const [selectedRegion, setSelectedRegion] = useState('global');
+  const [marketTracks, setMarketTracks] = useState<Track[]>([]);
+  const [searchResults, setSearchResults] = useState<Track[]>([]);
+  const [isSearchingGlobal, setIsSearchingGlobal] = useState(false);
+  const [isSyncingMarket, setIsSyncingMarket] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
+
+  // Audio Lab state
   const [audioLabOpen, setAudioLabOpen] = useState(false);
   const [eqGains, setEqGains] = useState<number[]>([0, 0, 0, 0, 0, 0]);
   const [playbackRate, setPlaybackRate] = useState(1);
@@ -74,12 +93,11 @@ export function App() {
   const theme = VIBE_THEMES[vibeId];
   const isPrismCycle = vibeId === 'prism';
 
-  const currentTrack = useMemo(
-    () => tracks.find((t) => t.id === currentTrackId) || tracks[0],
-    [tracks, currentTrackId]
-  );
+  const currentTrack = useMemo(() => {
+    if (externalTrack && externalTrack.id === currentTrackId) return externalTrack;
+    return tracks.find((t) => t.id === currentTrackId) || tracks[0];
+  }, [tracks, externalTrack, currentTrackId]);
 
-  // Sync CSS RGB variables
   useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty('--rgb-primary', theme.primary);
@@ -106,7 +124,29 @@ export function App() {
     })();
   }, []);
 
-  // Prewarm current & next track for 0ms switching
+  // Auto-Update Market Radar on startup, region change, and every 30 minutes
+  const syncMarketReleases = useCallback(async (regionId: string) => {
+    setIsSyncingMarket(true);
+    try {
+      const fresh = await fetchMarketNewReleases(regionId);
+      if (fresh.length > 0) {
+        setMarketTracks(fresh);
+        setLastSyncedAt(Date.now());
+      }
+    } finally {
+      setIsSyncingMarket(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void syncMarketReleases(selectedRegion);
+    const interval = setInterval(() => {
+      void syncMarketReleases(selectedRegion);
+    }, 30 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, [selectedRegion, syncMarketReleases]);
+
+  // Prewarm current & next track
   useEffect(() => {
     const idx = tracks.findIndex((t) => t.id === currentTrack.id);
     const next = tracks[(idx + 1) % tracks.length];
@@ -158,9 +198,18 @@ export function App() {
         void flushListeningSeconds(currentTrack, listenedAccRef.current);
         listenedAccRef.current = 0;
       }
+
+      const inLibrary = tracks.some((t) => t.id === track.id);
+      if (!inLibrary) {
+        setExternalTrack(track);
+      } else {
+        setExternalTrack(null);
+      }
+
       setCurrentTrackId(track.id);
       setCurrentTime(0);
       setDuration(track.duration);
+
       try {
         await audioEngine.playTrack(track);
         audioEngine.setVolume(muted ? 0 : volume);
@@ -170,14 +219,26 @@ export function App() {
         console.error('Playback error:', err);
         setIsPlaying(false);
       }
+
+      // Auto-fetch live synced lyrics from LRCLIB if missing
+      if (!track.isPodcast && track.lyrics.length === 0) {
+        void fetchSyncedLyrics(track.title, track.artist).then((res) => {
+          if (!res) return;
+          const updated: Track = { ...track, lyricsRaw: res.raw, lyrics: res.parsed };
+          setExternalTrack((prev) => (prev?.id === track.id ? updated : prev));
+          setTracks((prev) => prev.map((t) => (t.id === track.id ? updated : t)));
+          if (inLibrary) {
+            void saveTrackMeta(updated);
+          }
+        });
+      }
     },
-    [currentTrack, flushListeningSeconds, muted, volume]
+    [currentTrack, tracks, flushListeningSeconds, muted, volume]
   );
 
   const handleNext = useCallback(() => {
     if (tracks.length === 0) return;
 
-    // Respect Up Next Queue first
     if (upNextIds.length > 0) {
       const [nextId, ...rest] = upNextIds;
       setUpNextIds(rest);
@@ -230,7 +291,7 @@ export function App() {
     }
   }, [isPlaying, currentTrack, playTrack, flushListeningSeconds]);
 
-  // OS Media Session API for hardware media keys
+  // OS Media Session API
   useEffect(() => {
     if ('mediaSession' in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({
@@ -245,7 +306,7 @@ export function App() {
     }
   }, [currentTrack, togglePlay, handlePrev, handleNext]);
 
-  // Audio element event listeners + listening time accumulator
+  // Audio element listeners
   useEffect(() => {
     const el = audioEngine.getElement();
 
@@ -311,6 +372,27 @@ export function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [togglePlay, volume]);
+
+  const handleGlobalSearch = async (query: string) => {
+    if (!query.trim()) {
+      setSearchResults([]);
+      return;
+    }
+    setIsSearchingGlobal(true);
+    try {
+      const region = LANGUAGE_REGIONS.find((r) => r.id === selectedRegion);
+      const res = await searchGlobalMusic(query, region?.country || 'US');
+      setSearchResults(res);
+    } finally {
+      setIsSearchingGlobal(false);
+    }
+  };
+
+  const handleSaveToLibrary = async (track: Track) => {
+    if (tracks.some((t) => t.id === track.id)) return;
+    await saveTrackMeta(track);
+    setTracks((prev) => [track, ...prev]);
+  };
 
   const handleToggleDownload = async (track: Track) => {
     if (track.downloaded) {
@@ -421,6 +503,7 @@ export function App() {
     const parsed = parseLrc(rawLrc);
     const updated: Track = { ...currentTrack, lyricsRaw: rawLrc, lyrics: parsed };
     await saveTrackMeta(updated);
+    setExternalTrack((prev) => (prev?.id === currentTrack.id ? updated : prev));
     setTracks((prev) => prev.map((t) => (t.id === currentTrack.id ? updated : t)));
   };
 
@@ -482,8 +565,8 @@ export function App() {
       />
 
       {/* Top Header */}
-      <header className="relative z-10 h-16 px-4 md:px-6 border-b border-white/10 flex items-center justify-between gap-4 bg-[#070811]/80 backdrop-blur-xl shrink-0">
-        <div className="flex items-center gap-3">
+      <header className="relative z-10 h-16 px-4 md:px-6 border-b border-white/10 flex items-center justify-between gap-3 bg-[#070811]/80 backdrop-blur-xl shrink-0">
+        <div className="flex items-center gap-3 shrink-0">
           <div className="w-9 h-9 rounded-xl rgb-border-animated p-[2px]">
             <div className="w-full h-full bg-[#080912] rounded-[10px] flex items-center justify-center">
               <Disc3
@@ -499,17 +582,19 @@ export function App() {
                 <ShieldCheck className="w-3 h-3" /> Zero Ads
               </span>
             </div>
-            <p className="text-[11px] text-white/50 hidden sm:block">
-              AIZEN Music App • Hologram RGB • 0ms Engine
+            <p className="text-[11px] text-white/50 hidden lg:block">
+              Global Music • Podcasts • Hologram RGB
             </p>
           </div>
         </div>
 
         {/* Navigation Pills */}
-        <nav className="flex items-center gap-1.5 bg-white/5 p-1 rounded-xl border border-white/10">
+        <nav className="flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10 overflow-x-auto">
           {(
             [
               { id: 'stage', label: 'Hologram', icon: Sparkles },
+              { id: 'discover', label: 'Discover', icon: Globe },
+              { id: 'podcasts', label: 'Podcasts', icon: Mic2 },
               { id: 'library', label: 'Library', icon: Library },
               { id: 'downloads', label: 'Downloads', icon: Download },
               { id: 'wrap', label: 'Wrap', icon: Trophy },
@@ -521,12 +606,12 @@ export function App() {
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                className={`relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
                   active ? 'text-black shadow-lg' : 'text-white/70 hover:text-white hover:bg-white/5'
                 }`}
                 style={active ? { backgroundColor: theme.primary } : undefined}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden md:inline">{item.label}</span>
                 {item.id === 'wrap' && showWrapBadge && (
                   <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
@@ -536,15 +621,15 @@ export function App() {
           })}
         </nav>
 
-        {/* Right Controls: Audio Lab + RGB Theme */}
-        <div className="flex items-center gap-2">
+        {/* Right Controls */}
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => setAudioLabOpen(true)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white transition cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white transition cursor-pointer whitespace-nowrap"
             title="Open 6-Band Equalizer, Speed & Sleep Timer"
           >
-            <Sliders className="w-3.5 h-3.5" style={{ color: theme.primary }} />
-            <span className="hidden lg:inline">EQ & Lab</span>
+            <Sliders className="w-3.5 h-3.5 shrink-0" style={{ color: theme.primary }} />
+            <span className="hidden xl:inline">EQ & Lab</span>
             {(sleepMinutesLeft !== null || sleepEndOfTrack) && (
               <Moon className="w-3 h-3 text-amber-300" />
             )}
@@ -569,7 +654,6 @@ export function App() {
       <main className="relative z-10 flex-1 overflow-y-auto p-4 md:p-6">
         {activeTab === 'stage' && (
           <div className="max-w-7xl mx-auto h-full flex flex-col gap-4">
-            {/* Hologram Mode Switcher */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs font-semibold uppercase tracking-wider text-white/50">
@@ -607,7 +691,6 @@ export function App() {
               </div>
             </div>
 
-            {/* Split View: Hologram Dancer + Synced Lyrics */}
             <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[420px]">
               <div className="lg:col-span-7 h-full">
                 <HologramStage
@@ -637,6 +720,36 @@ export function App() {
           </div>
         )}
 
+        {activeTab === 'discover' && (
+          <div className="max-w-6xl mx-auto">
+            <DiscoverHub
+              theme={theme}
+              selectedRegion={selectedRegion}
+              onSelectRegion={setSelectedRegion}
+              marketTracks={marketTracks}
+              searchResults={searchResults}
+              isSearching={isSearchingGlobal}
+              isSyncingMarket={isSyncingMarket}
+              lastSyncedAt={lastSyncedAt}
+              currentTrackId={currentTrack.id}
+              onSearch={handleGlobalSearch}
+              onSyncMarket={() => syncMarketReleases(selectedRegion)}
+              onPlayTrack={(t) => void playTrack(t)}
+              onSaveToLibrary={handleSaveToLibrary}
+            />
+          </div>
+        )}
+
+        {activeTab === 'podcasts' && (
+          <div className="max-w-6xl mx-auto">
+            <PodcastsHub
+              theme={theme}
+              currentTrackId={currentTrack.id}
+              onPlayTrack={(t) => void playTrack(t)}
+            />
+          </div>
+        )}
+
         {activeTab === 'library' && (
           <div className="max-w-5xl mx-auto space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -658,7 +771,6 @@ export function App() {
               </div>
             </div>
 
-            {/* Smart Filter Pills */}
             <div className="flex items-center gap-2">
               {(
                 [
@@ -694,19 +806,27 @@ export function App() {
                     }`}
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <div
-                        className={`w-12 h-12 rounded-xl bg-gradient-to-br ${track.coverGradient} flex items-center justify-center text-xl shrink-0 shadow-lg`}
-                      >
-                        {active && isPlaying ? (
-                          <Pause className="w-5 h-5 text-white fill-white" />
-                        ) : (
-                          track.coverEmoji
-                        )}
-                      </div>
+                      {track.artworkUrl ? (
+                        <img
+                          src={track.artworkUrl}
+                          alt={track.title}
+                          className="w-12 h-12 rounded-xl object-cover shrink-0 shadow-lg"
+                        />
+                      ) : (
+                        <div
+                          className={`w-12 h-12 rounded-xl bg-gradient-to-br ${track.coverGradient} flex items-center justify-center text-xl shrink-0 shadow-lg`}
+                        >
+                          {active && isPlaying ? (
+                            <Pause className="w-5 h-5 text-white fill-white" />
+                          ) : (
+                            track.coverEmoji
+                          )}
+                        </div>
+                      )}
                       <div className="min-w-0">
                         <p className="text-sm font-bold text-white truncate">{track.title}</p>
                         <p className="text-xs text-white/60 truncate">
-                          {track.artist} • {track.genre} • {track.bpm} BPM
+                          {track.artist} • {track.genre}
                         </p>
                       </div>
                     </div>
@@ -769,20 +889,26 @@ export function App() {
 
       {/* Bottom Persistent RGB Player Bar */}
       <footer className="relative z-20 h-20 px-4 md:px-6 border-t border-white/10 bg-[#070811]/95 backdrop-blur-xl flex items-center justify-between gap-4 shrink-0">
-        {/* Track Info */}
         <div className="flex items-center gap-3 min-w-0 w-1/4">
-          <div
-            className={`w-12 h-12 rounded-xl bg-gradient-to-br ${currentTrack.coverGradient} flex items-center justify-center text-xl shrink-0 shadow-lg`}
-          >
-            {currentTrack.coverEmoji}
-          </div>
+          {currentTrack.artworkUrl ? (
+            <img
+              src={currentTrack.artworkUrl}
+              alt={currentTrack.title}
+              className="w-12 h-12 rounded-xl object-cover shrink-0 shadow-lg"
+            />
+          ) : (
+            <div
+              className={`w-12 h-12 rounded-xl bg-gradient-to-br ${currentTrack.coverGradient} flex items-center justify-center text-xl shrink-0 shadow-lg`}
+            >
+              {currentTrack.coverEmoji}
+            </div>
+          )}
           <div className="min-w-0 hidden sm:block">
             <p className="text-sm font-bold text-white truncate">{currentTrack.title}</p>
             <p className="text-xs text-white/55 truncate">{currentTrack.artist}</p>
           </div>
         </div>
 
-        {/* Center Controls + Seek Bar */}
         <div className="flex-1 max-w-xl flex flex-col items-center gap-1.5">
           <div className="flex items-center gap-4">
             <button
@@ -857,7 +983,6 @@ export function App() {
           </div>
         </div>
 
-        {/* Volume */}
         <div className="hidden md:flex items-center justify-end gap-2 w-1/4">
           <button
             onClick={() => {
@@ -886,7 +1011,7 @@ export function App() {
         </div>
       </footer>
 
-      {/* Audio Lab Modal (6-Band EQ, Speed, Sleep Timer) */}
+      {/* Audio Lab Modal */}
       <AudioLabModal
         open={audioLabOpen}
         onClose={() => setAudioLabOpen(false)}

@@ -33,6 +33,9 @@ export interface Track {
   bpm: number;
   coverGradient: string;
   coverEmoji: string;
+  artworkUrl?: string;
+  language?: string;
+  isPodcast?: boolean;
   sourceType: 'synth' | 'local' | 'url';
   audioUrl?: string;
   synthPreset?: 'neon-drift' | 'midnight-pulse' | 'cyber-lotus' | 'solar-flare' | 'velvet-bass' | 'starlight-echo';
@@ -71,4 +74,13 @@ export interface WrapSummary {
   topTracks: Array<{ id: string; title: string; artist: string; minutes: number }>;
 }
 
-export type NavTab = 'stage' | 'library' | 'downloads' | 'wrap';
+export type NavTab = 'stage' | 'discover' | 'podcasts' | 'library' | 'downloads' | 'wrap';
+
+export interface PodcastShow {
+  id: string;
+  title: string;
+  author: string;
+  artworkUrl: string;
+  feedUrl: string;
+  genre: string;
+}

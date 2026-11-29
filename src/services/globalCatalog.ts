@@ -1,0 +1,290 @@
+import { PodcastShow, Track } from '../types';
+import { parseLrc } from '../utils/lrcParser';
+
+export interface LanguageRegion {
+  id: string;
+  label: string;
+  country: string;
+  query: string;
+}
+
+export const LANGUAGE_REGIONS: LanguageRegion[] = [
+  { id: 'global', label: '🌍 Global Hits', country: 'US', query: 'top hits 2026' },
+  { id: 'tamil', label: '🎶 Tamil', country: 'IN', query: 'tamil latest hits anirudh rahman' },
+  { id: 'hindi', label: '🇮🇳 Hindi / Bollywood', country: 'IN', query: 'hindi latest hits arijit' },
+  { id: 'telugu', label: '✨ Telugu', country: 'IN', query: 'telugu latest hits' },
+  { id: 'malayalam', label: '🌴 Malayalam', country: 'IN', query: 'malayalam latest hits' },
+  { id: 'punjabi', label: '🔥 Punjabi', country: 'IN', query: 'punjabi hits diljit ap dhillon' },
+  { id: 'kpop', label: '🇰🇷 K-Pop', country: 'KR', query: 'kpop new hits' },
+  { id: 'jpop', label: '🇯🇵 J-Pop / Anime', country: 'JP', query: 'jpop anime hits' },
+  { id: 'spanish', label: '🇪🇸 Spanish / Latin', country: 'ES', query: 'latin reggaeton hits' },
+  { id: 'arabic', label: '🌙 Arabic', country: 'AE', query: 'arabic pop hits' },
+  { id: 'french', label: '🇫🇷 French', country: 'FR', query: 'french pop hits' },
+];
+
+const AUDIUS_HOST = 'https://discoveryprovider.audius.co';
+
+interface AudiusTrack {
+  id: string;
+  title: string;
+  genre?: string;
+  duration?: number;
+  artwork?: { '480x480'?: string; '150x150'?: string };
+  user?: { name?: string };
+}
+
+interface ItunesSong {
+  trackId: number;
+  trackName: string;
+  artistName: string;
+  collectionName?: string;
+  primaryGenreName?: string;
+  trackTimeMillis?: number;
+  artworkUrl100?: string;
+  previewUrl?: string;
+  releaseDate?: string;
+}
+
+interface ItunesPodcast {
+  collectionId: number;
+  collectionName: string;
+  artistName: string;
+  artworkUrl600?: string;
+  artworkUrl100?: string;
+  feedUrl?: string;
+  primaryGenreName?: string;
+}
+
+function mapAudiusTrack(item: AudiusTrack): Track {
+  return {
+    id: `audius-${item.id}`,
+    title: item.title || 'Untitled Track',
+    artist: item.user?.name || 'Independent Artist',
+    album: 'Audius Full Stream',
+    genre: item.genre || 'Electronic',
+    duration: Math.max(30, item.duration || 180),
+    bpm: 120,
+    coverGradient: 'from-cyan-500 via-purple-600 to-pink-600',
+    coverEmoji: '🎵',
+    artworkUrl: item.artwork?.['480x480'] || item.artwork?.['150x150'],
+    language: 'Global',
+    sourceType: 'url',
+    audioUrl: `${AUDIUS_HOST}/v1/tracks/${item.id}/stream`,
+    lyricsRaw: '',
+    lyrics: [],
+    downloaded: false,
+    sizeBytes: 0,
+    addedAt: Date.now(),
+  };
+}
+
+function mapItunesSong(item: ItunesSong, languageLabel = 'Global'): Track | null {
+  if (!item.previewUrl) return null;
+  return {
+    id: `itunes-${item.trackId}`,
+    title: item.trackName,
+    artist: item.artistName,
+    album: item.collectionName || 'Global Catalog',
+    genre: item.primaryGenreName || 'Music',
+    duration: 30, // iTunes provides instant 30s high-quality AAC preview
+    bpm: 120,
+    coverGradient: 'from-fuchsia-500 via-violet-600 to-cyan-500',
+    coverEmoji: '🌍',
+    artworkUrl: item.artworkUrl100?.replace('100x100bb', '400x400bb'),
+    language: languageLabel,
+    sourceType: 'url',
+    audioUrl: item.previewUrl,
+    lyricsRaw: '',
+    lyrics: [],
+    downloaded: false,
+    sizeBytes: 0,
+    addedAt: item.releaseDate ? new Date(item.releaseDate).getTime() : Date.now(),
+  };
+}
+
+/**
+ * Fetches auto-updated New Releases & Trending tracks from Audius (full-length free)
+ * and iTunes Global Multi-Language catalog.
+ */
+export async function fetchMarketNewReleases(regionId = 'global'): Promise<Track[]> {
+  const region = LANGUAGE_REGIONS.find((r) => r.id === regionId) || LANGUAGE_REGIONS[0];
+  const results: Track[] = [];
+
+  const [audiusRes, itunesRes] = await Promise.allSettled([
+    fetch(`${AUDIUS_HOST}/v1/tracks/trending?limit=12`).then((r) => r.json()),
+    fetch(
+      `https://itunes.apple.com/search?term=${encodeURIComponent(region.query)}&country=${region.country}&media=music&entity=song&limit=18`
+    ).then((r) => r.json()),
+  ]);
+
+  if (itunesRes.status === 'fulfilled' && Array.isArray(itunesRes.value?.results)) {
+    for (const item of itunesRes.value.results as ItunesSong[]) {
+      const mapped = mapItunesSong(item, region.label);
+      if (mapped) results.push(mapped);
+    }
+  }
+
+  if (audiusRes.status === 'fulfilled' && Array.isArray(audiusRes.value?.data)) {
+    for (const item of audiusRes.value.data as AudiusTrack[]) {
+      results.push(mapAudiusTrack(item));
+    }
+  }
+
+  return results;
+}
+
+/**
+ * Universal search across all languages & artists (Audius full streams + iTunes Global).
+ */
+export async function searchGlobalMusic(query: string, country = 'US'): Promise<Track[]> {
+  const q = query.trim();
+  if (!q) return [];
+  const results: Track[] = [];
+
+  const [audiusRes, itunesRes] = await Promise.allSettled([
+    fetch(`${AUDIUS_HOST}/v1/tracks/search?query=${encodeURIComponent(q)}&limit=10`).then((r) =>
+      r.json()
+    ),
+    fetch(
+      `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=${country}&media=music&entity=song&limit=20`
+    ).then((r) => r.json()),
+  ]);
+
+  if (audiusRes.status === 'fulfilled' && Array.isArray(audiusRes.value?.data)) {
+    for (const item of audiusRes.value.data as AudiusTrack[]) {
+      results.push(mapAudiusTrack(item));
+    }
+  }
+
+  if (itunesRes.status === 'fulfilled' && Array.isArray(itunesRes.value?.results)) {
+    for (const item of itunesRes.value.results as ItunesSong[]) {
+      const mapped = mapItunesSong(item);
+      if (mapped) results.push(mapped);
+    }
+  }
+
+  return results;
+}
+
+/**
+ * Automatic live synced lyrics lookup via LRCLIB (free, open, multi-language).
+ */
+export async function fetchSyncedLyrics(
+  title: string,
+  artist: string
+): Promise<{ raw: string; parsed: ReturnType<typeof parseLrc> } | null> {
+  const cleanTitle = title.replace(/\(.*?\)|\[.*?\]/g, '').trim();
+  const cleanArtist = artist.split(/[,&]/)[0].trim();
+
+  try {
+    const exactUrl = `https://lrclib.net/api/get?artist_name=${encodeURIComponent(cleanArtist)}&track_name=${encodeURIComponent(cleanTitle)}`;
+    const res = await fetch(exactUrl);
+    if (res.ok) {
+      const data = await res.json();
+      const raw = data?.syncedLyrics || data?.plainLyrics;
+      if (raw) {
+        const parsed = parseLrc(raw);
+        if (parsed.length > 0) return { raw, parsed };
+        // Convert plain lyrics into timed fallback lines if synced unavailable
+        const lines = String(raw)
+          .split(/\r?\n/)
+          .filter((l) => l.trim())
+          .map((l, idx) => `[00:${String(Math.min(59, idx * 3)).padStart(2, '0')}.00] ${l}`)
+          .join('\n');
+        return { raw: lines, parsed: parseLrc(lines) };
+      }
+    }
+  } catch {
+    // Fallback to search
+  }
+
+  try {
+    const searchUrl = `https://lrclib.net/api/search?q=${encodeURIComponent(`${cleanTitle} ${cleanArtist}`)}`;
+    const res = await fetch(searchUrl);
+    if (res.ok) {
+      const list = await res.json();
+      if (Array.isArray(list) && list.length > 0) {
+        const best = list.find((item) => item.syncedLyrics) || list[0];
+        const raw = best?.syncedLyrics || best?.plainLyrics;
+        if (raw) {
+          const parsed = parseLrc(raw);
+          if (parsed.length > 0) return { raw, parsed };
+        }
+      }
+    }
+  } catch {
+    // No lyrics found
+  }
+
+  return null;
+}
+
+/**
+ * Search all top podcasters & podcasts worldwide (100% free RSS audio).
+ */
+export async function searchPodcasts(query: string): Promise<PodcastShow[]> {
+  const q = query.trim() || 'top podcasts';
+  const res = await fetch(
+    `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=podcast&limit=16`
+  );
+  if (!res.ok) return [];
+  const data = await res.json();
+  if (!Array.isArray(data?.results)) return [];
+
+  return (data.results as ItunesPodcast[])
+    .filter((p) => Boolean(p.feedUrl))
+    .map((p) => ({
+      id: `pod-${p.collectionId}`,
+      title: p.collectionName,
+      author: p.artistName,
+      artworkUrl: p.artworkUrl600 || p.artworkUrl100 || '',
+      feedUrl: p.feedUrl!,
+      genre: p.primaryGenreName || 'Podcast',
+    }));
+}
+
+interface RssEpisode {
+  title?: string;
+  pubDate?: string;
+  enclosure?: { link?: string; duration?: number };
+}
+
+/**
+ * Fetches full-length free podcast episodes from any podcaster's RSS feed.
+ */
+export async function fetchPodcastEpisodes(show: PodcastShow): Promise<Track[]> {
+  const res = await fetch(
+    `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(show.feedUrl)}`
+  );
+  if (!res.ok) return [];
+  const data = await res.json();
+  if (!Array.isArray(data?.items)) return [];
+
+  const episodes: Track[] = [];
+  for (let i = 0; i < data.items.length; i++) {
+    const ep = data.items[i] as RssEpisode;
+    const audioUrl = ep.enclosure?.link;
+    if (!audioUrl) continue;
+    episodes.push({
+      id: `${show.id}-ep-${i}-${ep.pubDate || i}`,
+      title: (ep.title || `Episode ${i + 1}`).replace(/&amp;/g, '&'),
+      artist: show.author,
+      album: show.title,
+      genre: show.genre,
+      duration: ep.enclosure?.duration || 1800,
+      bpm: 100,
+      coverGradient: 'from-amber-500 via-orange-600 to-rose-600',
+      coverEmoji: '🎙️',
+      artworkUrl: show.artworkUrl,
+      isPodcast: true,
+      sourceType: 'url',
+      audioUrl,
+      lyricsRaw: '',
+      lyrics: [],
+      downloaded: false,
+      sizeBytes: 0,
+      addedAt: ep.pubDate ? new Date(ep.pubDate).getTime() : Date.now(),
+    });
+  }
+  return episodes;
+}
