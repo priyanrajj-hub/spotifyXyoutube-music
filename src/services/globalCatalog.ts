@@ -379,28 +379,37 @@ export async function fetchSyncedLyrics(
   return null;
 }
 
+const EPISODE_CACHE = new Map<string, Track[]>();
+
 /**
  * Search all top podcasters & podcasts worldwide (100% free RSS audio).
  */
 export async function searchPodcasts(query: string): Promise<PodcastShow[]> {
   const q = query.trim() || 'top podcasts';
-  const res = await fetch(
-    `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=podcast&limit=16`
-  );
-  if (!res.ok) return [];
-  const data = await res.json();
-  if (!Array.isArray(data?.results)) return [];
+  const [usRes, inRes] = await Promise.allSettled([
+    fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=US&media=podcast&limit=16`).then((r) => r.json()),
+    fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=IN&media=podcast&limit=10`).then((r) => r.json()),
+  ]);
 
-  return (data.results as ItunesPodcast[])
-    .filter((p) => Boolean(p.feedUrl))
-    .map((p) => ({
-      id: `pod-${p.collectionId}`,
-      title: p.collectionName,
-      author: p.artistName,
-      artworkUrl: p.artworkUrl600 || p.artworkUrl100 || '',
-      feedUrl: p.feedUrl!,
-      genre: p.primaryGenreName || 'Podcast',
-    }));
+  const seenFeeds = new Set<string>();
+  const shows: PodcastShow[] = [];
+
+  for (const res of [usRes, inRes]) {
+    if (res.status !== 'fulfilled' || !Array.isArray(res.value?.results)) continue;
+    for (const p of res.value.results as ItunesPodcast[]) {
+      if (!p.feedUrl || seenFeeds.has(p.feedUrl)) continue;
+      seenFeeds.add(p.feedUrl);
+      shows.push({
+        id: `pod-${p.collectionId}`,
+        title: p.collectionName,
+        author: p.artistName,
+        artworkUrl: p.artworkUrl600 || p.artworkUrl100 || '',
+        feedUrl: p.feedUrl,
+        genre: p.primaryGenreName || 'Podcast',
+      });
+    }
+  }
+  return shows;
 }
 
 interface RssEpisode {
@@ -410,9 +419,64 @@ interface RssEpisode {
 }
 
 /**
- * Fetches full-length free podcast episodes from any podcaster's RSS feed.
+ * Fetches up to 30 full-length free podcast episodes via FastAPI feedparser (with real durations)
+ * or rss2json fallback, cached in memory for instant 0ms reopening.
  */
 export async function fetchPodcastEpisodes(show: PodcastShow): Promise<Track[]> {
+  const cached = EPISODE_CACHE.get(show.feedUrl);
+  if (cached && cached.length > 0) return cached;
+
+  // 1. Fast backend RSS parser (up to 30 episodes + true itunes:duration)
+  try {
+    const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+    const backendResp = await fetch(
+      `${apiBase}/api/podcasts/episodes?feed_url=${encodeURIComponent(show.feedUrl)}&show_title=${encodeURIComponent(show.title)}&author=${encodeURIComponent(show.author)}&artwork=${encodeURIComponent(show.artworkUrl)}`
+    );
+    if (backendResp.ok) {
+      const list = await backendResp.json();
+      if (Array.isArray(list) && list.length > 0) {
+        const mapped: Track[] = list.map((ep: {
+          id: string;
+          title: string;
+          artist: string;
+          album: string;
+          genre: string;
+          duration: number;
+          streamUrl: string;
+          artworkUrl: string;
+          published?: string;
+        }) => ({
+          id: ep.id,
+          title: ep.title,
+          artist: ep.artist || show.author,
+          album: ep.album || show.title,
+          genre: ep.genre || show.genre,
+          duration: ep.duration || 1800,
+          playableDuration: ep.duration || 1800,
+          bpm: 100,
+          coverGradient: 'from-amber-500 via-orange-600 to-rose-600',
+          coverEmoji: '🎙️',
+          artworkUrl: ep.artworkUrl || show.artworkUrl,
+          isPodcast: true,
+          providerName: 'Podcast RSS',
+          playbackBadge: 'FULL (open)',
+          sourceType: 'url',
+          audioUrl: ep.streamUrl,
+          lyricsRaw: '',
+          lyrics: [],
+          downloaded: false,
+          sizeBytes: 0,
+          addedAt: ep.published ? new Date(ep.published).getTime() : Date.now(),
+        }));
+        EPISODE_CACHE.set(show.feedUrl, mapped);
+        return mapped;
+      }
+    }
+  } catch {
+    // Fall back to rss2json
+  }
+
+  // 2. Client-side rss2json fallback
   const res = await fetch(
     `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(show.feedUrl)}`
   );
@@ -425,18 +489,22 @@ export async function fetchPodcastEpisodes(show: PodcastShow): Promise<Track[]> 
     const ep = data.items[i] as RssEpisode;
     const audioUrl = ep.enclosure?.link;
     if (!audioUrl) continue;
+    const dur = ep.enclosure?.duration || 1800;
     episodes.push({
       id: `${show.id}-ep-${i}-${ep.pubDate || i}`,
       title: (ep.title || `Episode ${i + 1}`).replace(/&amp;/g, '&'),
       artist: show.author,
       album: show.title,
       genre: show.genre,
-      duration: ep.enclosure?.duration || 1800,
+      duration: dur,
+      playableDuration: dur,
       bpm: 100,
       coverGradient: 'from-amber-500 via-orange-600 to-rose-600',
       coverEmoji: '🎙️',
       artworkUrl: show.artworkUrl,
       isPodcast: true,
+      providerName: 'Podcast RSS',
+      playbackBadge: 'FULL (open)',
       sourceType: 'url',
       audioUrl,
       lyricsRaw: '',
@@ -446,5 +514,6 @@ export async function fetchPodcastEpisodes(show: PodcastShow): Promise<Track[]> 
       addedAt: ep.pubDate ? new Date(ep.pubDate).getTime() : Date.now(),
     });
   }
+  EPISODE_CACHE.set(show.feedUrl, episodes);
   return episodes;
 }

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Globe, RefreshCw, Search, Play, Plus, Radio, Mic, Sparkles, Compass } from 'lucide-react';
 import { LANGUAGE_REGIONS, MOOD_SCENES } from '../services/globalCatalog';
+import { resolvePlaybackSources } from '../playback/resolver';
 import { Track, VibeTheme } from '../types';
 import { formatTime } from '../utils/lrcParser';
 import { TrackArtwork } from './TrackArtwork';
@@ -210,6 +211,11 @@ export const DiscoverHub: React.FC<DiscoverHubProps> = ({
             <div
               key={track.id}
               onClick={() => onPlayTrack(track)}
+              onMouseEnter={() => {
+                if (track.playbackBadge === 'PREVIEW 30s') {
+                  void resolvePlaybackSources(track);
+                }
+              }}
               className={`glass-panel rounded-2xl p-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/10 transition ${
                 active ? 'ring-1 ring-cyan-400/70 bg-white/10' : ''
               }`}

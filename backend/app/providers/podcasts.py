@@ -29,8 +29,22 @@ async def search_podcasts_directory(query: str, limit: int = 12) -> List[Dict[st
     return shows
 
 
+def _parse_itunes_duration(raw: Any) -> int:
+    if not raw:
+        return 1800
+    s = str(raw).strip()
+    if s.isdigit():
+        return max(60, int(s))
+    parts = [p for p in s.split(":") if p.isdigit()]
+    if len(parts) == 3:
+        return int(parts[0]) * 3600 + int(parts[1]) * 60 + int(parts[2])
+    if len(parts) == 2:
+        return int(parts[0]) * 60 + int(parts[1])
+    return 1800
+
+
 async def parse_podcast_rss(feed_url: str, show_title: str = "", author: str = "", artwork: str = "") -> List[Dict[str, Any]]:
-    async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
+    async with httpx.AsyncClient(timeout=12.0, follow_redirects=True) as client:
         resp = await client.get(feed_url)
         resp.raise_for_status()
         parsed = feedparser.parse(resp.text)
@@ -41,7 +55,7 @@ async def parse_podcast_rss(feed_url: str, show_title: str = "", author: str = "
     resolved_art = artwork or (feed_meta.get("image") or {}).get("href", "")
 
     episodes: List[Dict[str, Any]] = []
-    for idx, entry in enumerate(parsed.get("entries", [])[:25]):
+    for idx, entry in enumerate(parsed.get("entries", [])[:30]):
         enclosures = entry.get("enclosures") or []
         audio_url = ""
         for enc in enclosures:
@@ -57,6 +71,8 @@ async def parse_podcast_rss(feed_url: str, show_title: str = "", author: str = "
             if "transcript" in key.lower() and isinstance(val, dict):
                 transcript_url = val.get("url") or val.get("href")
 
+        dur_sec = _parse_itunes_duration(entry.get("itunes_duration"))
+
         episodes.append({
             "id": f"ep-{hash(audio_url) & 0xffffffff}-{idx}",
             "provider": "podcast-rss",
@@ -64,7 +80,7 @@ async def parse_podcast_rss(feed_url: str, show_title: str = "", author: str = "
             "artist": resolved_author,
             "album": resolved_title,
             "genre": "Podcast",
-            "duration": 1800,
+            "duration": dur_sec,
             "streamUrl": audio_url,
             "artworkUrl": resolved_art,
             "transcriptUrl": transcript_url,

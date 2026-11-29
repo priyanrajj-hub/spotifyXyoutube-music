@@ -15,10 +15,15 @@ const TOP_PODCASTERS = [
   'Joe Rogan',
   'Huberman Lab',
   'Raj Shamani',
+  'Nikhil Kamath WTF',
   'The Ranveer Show',
   'Diary Of A CEO',
+  'Mel Robbins',
   'TED Talks Daily',
   'Waveform MKBHD',
+  'Tamil Podcasts',
+  'Hindi Podcasts',
+  'Telugu Podcasts',
 ];
 
 export const PodcastsHub: React.FC<PodcastsHubProps> = ({
