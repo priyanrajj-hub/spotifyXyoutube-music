@@ -10,28 +10,28 @@ export interface LanguageRegion {
 }
 
 export const LANGUAGE_REGIONS: LanguageRegion[] = [
-  { id: 'global', label: '🌍 Global (US/GB)', country: 'US', query: 'top hits 2026' },
-  { id: 'tamil', label: '🎶 Tamil (IN)', country: 'IN', query: 'tamil latest hits anirudh rahman' },
-  { id: 'hindi', label: '🇮🇳 Hindi (IN)', country: 'IN', query: 'hindi latest hits arijit' },
-  { id: 'telugu', label: '✨ Telugu (IN)', country: 'IN', query: 'telugu latest hits' },
-  { id: 'malayalam', label: '🌴 Malayalam (IN)', country: 'IN', query: 'malayalam latest hits' },
-  { id: 'kannada', label: '💛 Kannada (IN)', country: 'IN', query: 'kannada latest hits' },
-  { id: 'bengali', label: '🎵 Bengali (IN)', country: 'IN', query: 'bengali latest songs' },
-  { id: 'punjabi', label: '🔥 Punjabi (IN)', country: 'IN', query: 'punjabi hits diljit ap dhillon' },
-  { id: 'marathi', label: '🟠 Marathi (IN)', country: 'IN', query: 'marathi latest hits' },
-  { id: 'kpop', label: '🇰🇷 Korean (KR)', country: 'KR', query: 'kpop new hits' },
-  { id: 'jpop', label: '🇯🇵 Japanese (JP)', country: 'JP', query: 'jpop anime hits' },
-  { id: 'mandarin', label: '🇨🇳 Mandarin (TW/CN)', country: 'TW', query: 'mandopop jay chou hits' },
-  { id: 'cantonese', label: '🇭🇰 Cantonese (HK)', country: 'HK', query: 'cantopop hits' },
-  { id: 'arabic', label: '🌙 Arabic (SA/AE)', country: 'AE', query: 'arabic pop hits' },
-  { id: 'spanish', label: '🇪🇸 Spanish (ES/MX)', country: 'ES', query: 'latin reggaeton hits' },
-  { id: 'portuguese', label: '🇧🇷 Portuguese (BR)', country: 'BR', query: 'brazilian pop sertanejo hits' },
-  { id: 'french', label: '🇫🇷 French (FR)', country: 'FR', query: 'french pop hits' },
-  { id: 'german', label: '🇩🇪 German (DE)', country: 'DE', query: 'german pop hip hop hits' },
-  { id: 'turkish', label: '🇹🇷 Turkish (TR)', country: 'TR', query: 'turkish pop hits' },
-  { id: 'indonesian', label: '🇮🇩 Indonesian (ID)', country: 'ID', query: 'indonesian pop hits' },
-  { id: 'thai', label: '🇹🇭 Thai (TH)', country: 'TH', query: 'thai pop tpop hits' },
-  { id: 'russian', label: '🇷🇺 Russian (RU)', country: 'RU', query: 'russian pop hits' },
+  { id: 'global', label: '🌍 Global (US/GB)', country: 'US', query: 'rss-chart' },
+  { id: 'tamil', label: '🎶 Tamil (IN)', country: 'IN', query: 'Anirudh Ravichander' },
+  { id: 'hindi', label: '🇮🇳 Hindi (IN)', country: 'IN', query: 'Arijit Singh' },
+  { id: 'telugu', label: '✨ Telugu (IN)', country: 'IN', query: 'Thaman S' },
+  { id: 'malayalam', label: '🌴 Malayalam (IN)', country: 'IN', query: 'Sushin Shyam' },
+  { id: 'kannada', label: '💛 Kannada (IN)', country: 'IN', query: 'Kannada' },
+  { id: 'bengali', label: '🎵 Bengali (IN)', country: 'IN', query: 'Anupam Roy' },
+  { id: 'punjabi', label: '🔥 Punjabi (IN)', country: 'IN', query: 'Diljit Dosanjh' },
+  { id: 'marathi', label: '🟠 Marathi (IN)', country: 'IN', query: 'Ajay-Atul' },
+  { id: 'kpop', label: '🇰🇷 Korean (KR)', country: 'KR', query: 'rss-chart' },
+  { id: 'jpop', label: '🇯🇵 Japanese (JP)', country: 'JP', query: 'rss-chart' },
+  { id: 'mandarin', label: '🇨🇳 Mandarin (TW/CN)', country: 'TW', query: 'rss-chart' },
+  { id: 'cantonese', label: '🇭🇰 Cantonese (HK)', country: 'HK', query: 'rss-chart' },
+  { id: 'arabic', label: '🌙 Arabic (SA/AE)', country: 'AE', query: 'rss-chart' },
+  { id: 'spanish', label: '🇪🇸 Spanish (ES/MX)', country: 'ES', query: 'rss-chart' },
+  { id: 'portuguese', label: '🇧🇷 Portuguese (BR)', country: 'BR', query: 'rss-chart' },
+  { id: 'french', label: '🇫🇷 French (FR)', country: 'FR', query: 'rss-chart' },
+  { id: 'german', label: '🇩🇪 German (DE)', country: 'DE', query: 'rss-chart' },
+  { id: 'turkish', label: '🇹🇷 Turkish (TR)', country: 'TR', query: 'rss-chart' },
+  { id: 'indonesian', label: '🇮🇩 Indonesian (ID)', country: 'ID', query: 'rss-chart' },
+  { id: 'thai', label: '🇹🇭 Thai (TH)', country: 'TH', query: 'rss-chart' },
+  { id: 'russian', label: '🇷🇺 Russian (RU)', country: 'RU', query: 'rss-chart' },
 ];
 
 export const MOOD_SCENES = [
@@ -142,18 +142,49 @@ function mapItunesSong(item: ItunesSong, languageLabel = 'Global'): Track | null
 }
 
 /**
- * Fetches auto-updated New Releases & Trending tracks from Audius (full-length free)
- * and iTunes Global Multi-Language catalog.
+ * Fetches auto-updated Official Top Charts & New Releases (zero AI-spam albums)
+ * from Apple Official Top Songs RSS + regional catalog + Audius Trending.
  */
 export async function fetchMarketNewReleases(regionId = 'global'): Promise<Track[]> {
   const region = LANGUAGE_REGIONS.find((r) => r.id === regionId) || LANGUAGE_REGIONS[0];
   const results: Track[] = [];
 
-  const [audiusRes, itunesRes] = await Promise.allSettled([
-    fetch(`${AUDIUS_HOST}/v1/tracks/trending?limit=12`).then((r) => r.json()),
-    fetch(
-      `https://itunes.apple.com/search?term=${encodeURIComponent(region.query)}&country=${region.country}&media=music&entity=song&limit=18`
-    ).then((r) => r.json()),
+  // 1. Official Real-Time Country Top Songs RSS -> batch lookup for previewUrl & true trackTimeMillis
+  if (region.query === 'rss-chart') {
+    try {
+      const cc = region.country.toLowerCase();
+      const rssRes = await fetch(`https://itunes.apple.com/${cc}/rss/topsongs/limit=25/json`).then((r) =>
+        r.json()
+      );
+      const entries = (rssRes?.feed?.entry || []) as Array<{ id?: { attributes?: { 'im:id'?: string } } }>;
+      const ids = entries.map((e) => e.id?.attributes?.['im:id']).filter(Boolean) as string[];
+      if (ids.length > 0) {
+        const lookupRes = await fetch(
+          `https://itunes.apple.com/lookup?id=${ids.slice(0, 25).join(',')}&country=${region.country}`
+        ).then((r) => r.json());
+        if (Array.isArray(lookupRes?.results)) {
+          for (const item of lookupRes.results as ItunesSong[]) {
+            const mapped = mapItunesSong(item, region.label);
+            if (mapped) results.push(mapped);
+          }
+        }
+      }
+    } catch {
+      // Fallback below
+    }
+  }
+
+  const [itunesRes, audiusRes] = await Promise.allSettled([
+    results.length === 0
+      ? fetch(
+          `https://itunes.apple.com/search?term=${encodeURIComponent(
+            region.query === 'rss-chart' ? 'The Weeknd SZA Billie Eilish' : region.query
+          )}&country=${region.country}&media=music&entity=song&limit=20`
+        ).then((r) => r.json())
+      : Promise.resolve({ results: [] }),
+    region.id === 'global'
+      ? fetch(`${AUDIUS_HOST}/v1/tracks/trending?limit=8`).then((r) => r.json())
+      : Promise.resolve({ data: [] }),
   ]);
 
   if (itunesRes.status === 'fulfilled' && Array.isArray(itunesRes.value?.results)) {
@@ -169,7 +200,7 @@ export async function fetchMarketNewReleases(regionId = 'global'): Promise<Track
     }
   }
 
-  return cleanAndRankTracks(results, region.query);
+  return cleanAndRankTracks(results, region.query === 'rss-chart' ? '' : region.query);
 }
 
 const SLOP_PATTERNS = [
@@ -193,6 +224,14 @@ const SLOP_PATTERNS = [
   'cover',
   'country version',
   'acoustic version',
+  'top hits 202',
+  'best songs 202',
+  'trending hits 202',
+  'viral hits 202',
+  'tiktok hits',
+  'nonstop remix',
+  'club remix',
+  'dj mix',
 ];
 
 function cleanBaseTitle(title: string): string {
@@ -385,10 +424,50 @@ const EPISODE_CACHE = new Map<string, Track[]>();
  * Search all top podcasters & podcasts worldwide (100% free RSS audio).
  */
 export async function searchPodcasts(query: string): Promise<PodcastShow[]> {
-  const q = query.trim() || 'top podcasts';
+  const q = query.trim();
+
+  // When loading default/home podcasts, pull the Official Real-Time US + IN Top Podcasts charts!
+  if (!q || q.toLowerCase() === 'top podcasts') {
+    try {
+      const [usChart, inChart] = await Promise.allSettled([
+        fetch('https://itunes.apple.com/us/rss/toppodcasts/limit=12/json').then((r) => r.json()),
+        fetch('https://itunes.apple.com/in/rss/toppodcasts/limit=10/json').then((r) => r.json()),
+      ]);
+      const ids: string[] = [];
+      for (const ch of [usChart, inChart]) {
+        if (ch.status !== 'fulfilled') continue;
+        const entries = (ch.value?.feed?.entry || []) as Array<{ id?: { attributes?: { 'im:id'?: string } } }>;
+        for (const e of entries) {
+          const pid = e.id?.attributes?.['im:id'];
+          if (pid && !ids.includes(pid)) ids.push(pid);
+        }
+      }
+      if (ids.length > 0) {
+        const lookup = await fetch(`https://itunes.apple.com/lookup?id=${ids.slice(0, 20).join(',')}`).then((r) =>
+          r.json()
+        );
+        if (Array.isArray(lookup?.results)) {
+          return (lookup.results as ItunesPodcast[])
+            .filter((p) => Boolean(p.feedUrl))
+            .map((p) => ({
+              id: `pod-${p.collectionId}`,
+              title: p.collectionName,
+              author: p.artistName,
+              artworkUrl: p.artworkUrl600 || p.artworkUrl100 || '',
+              feedUrl: p.feedUrl!,
+              genre: p.primaryGenreName || 'Podcast',
+            }));
+        }
+      }
+    } catch {
+      // Fallback to directory search
+    }
+  }
+
+  const searchTerm = q || 'Huberman Lab';
   const [usRes, inRes] = await Promise.allSettled([
-    fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=US&media=podcast&limit=16`).then((r) => r.json()),
-    fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=IN&media=podcast&limit=10`).then((r) => r.json()),
+    fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(searchTerm)}&country=US&media=podcast&limit=16`).then((r) => r.json()),
+    fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(searchTerm)}&country=IN&media=podcast&limit=10`).then((r) => r.json()),
   ]);
 
   const seenFeeds = new Set<string>();
