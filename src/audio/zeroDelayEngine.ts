@@ -24,6 +24,8 @@ export const EQ_PRESETS: Record<string, { label: string; gains: number[] }> = {
 
 class ZeroDelayAudioEngine {
   private audio: HTMLAudioElement;
+  private directAudio: HTMLAudioElement;
+  private useDirect = false;
   private ctx: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
   private gainNode: GainNode | null = null;
@@ -40,6 +42,10 @@ class ZeroDelayAudioEngine {
     this.audio = new Audio();
     this.audio.crossOrigin = 'anonymous';
     this.audio.preload = 'auto';
+
+    // Direct HTMLAudioElement without crossOrigin for podcast CDNs (anchor.fm, megaphone, etc.)
+    this.directAudio = new Audio();
+    this.directAudio.preload = 'auto';
   }
 
   private ensureContext() {
@@ -96,9 +102,10 @@ class ZeroDelayAudioEngine {
   }
 
   public setPlaybackRate(rate: number): void {
-    const clamped = Math.max(0.5, Math.min(2.0, rate));
+    const clamped = Math.max(0.5, Math.min(3.0, rate));
     this.playbackRate = clamped;
     this.audio.playbackRate = clamped;
+    this.directAudio.playbackRate = clamped;
   }
 
   public async resolveTrackUrl(track: Track): Promise<string> {
@@ -140,18 +147,52 @@ class ZeroDelayAudioEngine {
   }
 
   public async playTrack(track: Track): Promise<void> {
-    this.ensureContext();
     const url = await this.resolveTrackUrl(track);
+
+    // Podcast CDNs (anchor.fm, megaphone, podbean, etc.) often lack CORS headers:
+    // play directly on directAudio so the browser never blocks playback.
+    if (track.isPodcast) {
+      this.audio.pause();
+      this.useDirect = true;
+      if (this.directAudio.src !== url) {
+        this.directAudio.src = url;
+        this.directAudio.load();
+      }
+      this.directAudio.currentTime = 0;
+      this.directAudio.playbackRate = this.playbackRate;
+      await this.directAudio.play();
+      return;
+    }
+
+    this.directAudio.pause();
+    this.useDirect = false;
+    this.ensureContext();
     if (this.audio.src !== url) {
       this.audio.src = url;
       this.audio.load();
     }
     this.audio.currentTime = 0;
     this.audio.playbackRate = this.playbackRate;
-    await this.audio.play();
+    try {
+      await this.audio.play();
+    } catch {
+      // Automatic fallback to directAudio if remote host lacks CORS headers
+      this.audio.pause();
+      this.useDirect = true;
+      this.directAudio.src = url;
+      this.directAudio.load();
+      this.directAudio.currentTime = 0;
+      this.directAudio.playbackRate = this.playbackRate;
+      await this.directAudio.play();
+    }
   }
 
   public async resume(): Promise<void> {
+    if (this.useDirect) {
+      this.directAudio.playbackRate = this.playbackRate;
+      await this.directAudio.play();
+      return;
+    }
     this.ensureContext();
     this.audio.playbackRate = this.playbackRate;
     await this.audio.play();
@@ -159,32 +200,41 @@ class ZeroDelayAudioEngine {
 
   public pause(): void {
     this.audio.pause();
+    this.directAudio.pause();
   }
 
   public seek(seconds: number): void {
+    const active = this.useDirect ? this.directAudio : this.audio;
     if (Number.isFinite(seconds)) {
-      this.audio.currentTime = Math.max(0, Math.min(seconds, this.audio.duration || seconds));
+      active.currentTime = Math.max(0, Math.min(seconds, active.duration || seconds));
     }
   }
 
   public setVolume(vol: number): void {
     const clamped = Math.max(0, Math.min(1, vol));
     this.audio.volume = clamped;
+    this.directAudio.volume = clamped;
     if (this.gainNode) {
       this.gainNode.gain.value = clamped;
     }
   }
 
   public getCurrentTime(): number {
-    return this.audio.currentTime || 0;
+    const active = this.useDirect ? this.directAudio : this.audio;
+    return active.currentTime || 0;
   }
 
   public getDuration(): number {
-    return Number.isFinite(this.audio.duration) ? this.audio.duration : 0;
+    const active = this.useDirect ? this.directAudio : this.audio;
+    return Number.isFinite(active.duration) ? active.duration : 0;
   }
 
   public getElement(): HTMLAudioElement {
     return this.audio;
+  }
+
+  public getDirectElement(): HTMLAudioElement {
+    return this.directAudio;
   }
 
   public getMetrics(): AudioMetrics {

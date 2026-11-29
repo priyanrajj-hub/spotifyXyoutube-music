@@ -414,13 +414,14 @@ export function App() {
   // Audio element listeners
   useEffect(() => {
     const el = audioEngine.getElement();
+    const directEl = audioEngine.getDirectElement();
 
-    const onTimeUpdate = () => {
-      setCurrentTime(el.currentTime || 0);
-      if (Number.isFinite(el.duration) && el.duration > 0) {
-        setDuration(el.duration);
+    const makeTimeHandler = (targetEl: HTMLAudioElement) => () => {
+      setCurrentTime(targetEl.currentTime || 0);
+      if (Number.isFinite(targetEl.duration) && targetEl.duration > 0) {
+        setDuration(targetEl.duration);
       }
-      if (!el.paused) {
+      if (!targetEl.paused) {
         const now = Date.now();
         const delta = Math.min(2, (now - lastTickRef.current) / 1000);
         lastTickRef.current = now;
@@ -432,6 +433,9 @@ export function App() {
         }
       }
     };
+
+    const onTimeUpdateEl = makeTimeHandler(el);
+    const onTimeUpdateDirect = makeTimeHandler(directEl);
 
     const onEnded = () => {
       if (sleepEndOfTrack) {
@@ -447,11 +451,15 @@ export function App() {
       }
     };
 
-    el.addEventListener('timeupdate', onTimeUpdate);
+    el.addEventListener('timeupdate', onTimeUpdateEl);
     el.addEventListener('ended', onEnded);
+    directEl.addEventListener('timeupdate', onTimeUpdateDirect);
+    directEl.addEventListener('ended', onEnded);
     return () => {
-      el.removeEventListener('timeupdate', onTimeUpdate);
+      el.removeEventListener('timeupdate', onTimeUpdateEl);
       el.removeEventListener('ended', onEnded);
+      directEl.removeEventListener('timeupdate', onTimeUpdateDirect);
+      directEl.removeEventListener('ended', onEnded);
     };
   }, [currentTrack, repeat, sleepEndOfTrack, handleNext, flushListeningSeconds]);
 
