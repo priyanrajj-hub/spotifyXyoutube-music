@@ -80,13 +80,16 @@ function mapAudiusTrack(item: AudiusTrack): Track {
 
 function mapItunesSong(item: ItunesSong, languageLabel = 'Global'): Track | null {
   if (!item.previewUrl) return null;
+  const fullDurationSec = item.trackTimeMillis
+    ? Math.max(60, Math.round(item.trackTimeMillis / 1000))
+    : 210;
   return {
     id: `itunes-${item.trackId}`,
     title: item.trackName,
     artist: item.artistName,
     album: item.collectionName || 'Global Catalog',
     genre: item.primaryGenreName || 'Music',
-    duration: 30, // iTunes provides instant 30s high-quality AAC preview
+    duration: fullDurationSec,
     bpm: 120,
     coverGradient: 'from-fuchsia-500 via-violet-600 to-cyan-500',
     coverEmoji: '🌍',
@@ -159,7 +162,7 @@ const SLOP_PATTERNS = [
 function cleanBaseTitle(title: string): string {
   return title
     .toLowerCase()
-    .replace(/\(.*?\)|\[.*?\]/g, '')
+    .replace(/[\(\[].*$/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 }

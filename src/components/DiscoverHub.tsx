@@ -210,7 +210,7 @@ export const DiscoverHub: React.FC<DiscoverHubProps> = ({
                     {track.artist} • {track.genre}
                   </p>
                   <p className="text-[10px] text-cyan-300/80 font-mono">
-                    {track.album === 'Audius Full Stream' ? 'FULL STREAM' : 'FULL / OFFICIAL'} • {formatTime(track.duration)}
+                    {track.album === 'Audius Full Stream' ? 'FULL STREAM' : 'FULL SONG'} • {formatTime(track.duration)}
                   </p>
                 </div>
               </div>

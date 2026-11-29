@@ -241,7 +241,7 @@ export function App() {
       setDuration(track.duration);
 
       let playedFullYoutube = false;
-      if (track.sourceType === 'url' && track.duration <= 35 && !track.isPodcast) {
+      if (track.sourceType === 'url' && !track.isPodcast && !track.id.startsWith('audius-')) {
         try {
           const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
           const res = await fetch(
