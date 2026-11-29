@@ -278,6 +278,13 @@ function cleanAndRankTracks(tracks: Track[], query: string): Track[] {
     const isVariant = /\b(remix|live|acoustic|instrumental|edit|version)\b/i.test(t.title);
     if (!isVariant && !userAskedForRemix) score += 30;
 
+    // Prefer original movie/studio albums over compilation albums ("Party Time Hits", "Best of", etc.)
+    const isCompilation = /\b(party time|hits of|best of|collection|anthology|top \d+|essential|nonstop|jukebox|evergreen|greatest hits|superhits|playlist)\b/i.test(
+      t.album
+    );
+    if (isCompilation) score -= 40;
+    else score += 20;
+
     // Prefer official iTunes/catalog studio masters over random user uploads when searching commercial songs
     if (t.id.startsWith('itunes-')) score += 15;
     if (t.artworkUrl) score += 5;
@@ -311,7 +318,22 @@ function cleanAndRankTracks(tracks: Track[], query: string): Track[] {
     }
   }
 
-  return deduped;
+  // 4. Cap identical artwork URLs to max 2 per feed so compilation covers never flood the grid
+  const artCount = new Map<string, number>();
+  const primary: Track[] = [];
+  const overflow: Track[] = [];
+  for (const t of deduped) {
+    const art = t.artworkUrl || '';
+    const count = art ? artCount.get(art) || 0 : 0;
+    if (art && count >= 2) {
+      overflow.push(t);
+    } else {
+      if (art) artCount.set(art, count + 1);
+      primary.push(t);
+    }
+  }
+
+  return [...primary, ...overflow];
 }
 
 /**
