@@ -101,7 +101,7 @@ export const LyricsPanel: React.FC<LyricsPanelProps> = ({
           <p className="text-xs mb-3">Click "Edit .LRC" above to paste time-synced lyrics for this track.</p>
         </div>
       ) : (
-        <div className="flex-1 overflow-y-auto pr-1 space-y-2">
+        <div className="flex-1 overflow-y-auto pr-1 py-4 space-y-2">
           {lyrics.map((line, idx) => {
             const isActive = idx === activeIndex;
             const isPast = idx < activeIndex;

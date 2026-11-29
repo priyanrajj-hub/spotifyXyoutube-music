@@ -4,6 +4,8 @@ import {
   Download,
   Heart,
   Library,
+  ListPlus,
+  Moon,
   Palette,
   Pause,
   Play,
@@ -13,6 +15,7 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
+  Sliders,
   Sparkles,
   Trophy,
   Volume2,
@@ -21,6 +24,7 @@ import {
 } from 'lucide-react';
 import { audioEngine } from './audio/zeroDelayEngine';
 import { generateSynthWavBlob } from './audio/synthGenerator';
+import { AudioLabModal } from './components/AudioLabModal';
 import { DownloadsDashboard } from './components/DownloadsDashboard';
 import { HologramStage } from './components/HologramStage';
 import { LyricsPanel } from './components/LyricsPanel';
@@ -41,6 +45,7 @@ import { getMonthKey, getYearKey, isFirstOfMonth, isNewYearsDay } from './utils/
 export function App() {
   const [tracks, setTracks] = useState<Track[]>(BUILT_IN_TRACKS);
   const [currentTrackId, setCurrentTrackId] = useState<string>(BUILT_IN_TRACKS[0].id);
+  const [upNextIds, setUpNextIds] = useState<string[]>([]);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(BUILT_IN_TRACKS[0].duration);
@@ -50,10 +55,18 @@ export function App() {
   const [repeat, setRepeat] = useState(false);
 
   const [activeTab, setActiveTab] = useState<NavTab>('stage');
+  const [libraryFilter, setLibraryFilter] = useState<'all' | 'liked' | 'offline'>('all');
   const [hologramMode, setHologramMode] = useState<HologramMode>('dancer');
   const [vibeId, setVibeId] = useState<VibeThemeId>('cyberpunk');
   const [searchQuery, setSearchQuery] = useState('');
   const [events, setEvents] = useState<ListeningEvent[]>([]);
+
+  // Audio Lab state (6-Band EQ, Speed, Sleep Timer)
+  const [audioLabOpen, setAudioLabOpen] = useState(false);
+  const [eqGains, setEqGains] = useState<number[]>([0, 0, 0, 0, 0, 0]);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [sleepMinutesLeft, setSleepMinutesLeft] = useState<number | null>(null);
+  const [sleepEndOfTrack, setSleepEndOfTrack] = useState(false);
 
   const listenedAccRef = useRef(0);
   const lastTickRef = useRef<number>(Date.now());
@@ -66,7 +79,7 @@ export function App() {
     [tracks, currentTrackId]
   );
 
-  // Sync CSS RGB variables for global glow
+  // Sync CSS RGB variables
   useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty('--rgb-primary', theme.primary);
@@ -88,7 +101,7 @@ export function App() {
         const evs = await getAllListeningEvents();
         setEvents(evs);
       } catch {
-        // IndexedDB unavailable in private mode
+        // Ignore
       }
     })();
   }, []);
@@ -101,31 +114,43 @@ export function App() {
     if (next) void audioEngine.prewarmTrack(next);
   }, [currentTrack, tracks]);
 
-  const flushListeningSeconds = useCallback(
-    async (track: Track, sec: number) => {
-      if (sec < 2) return;
-      const now = new Date();
-      const ev: Omit<ListeningEvent, 'id'> = {
-        trackId: track.id,
-        title: track.title,
-        artist: track.artist,
-        genre: track.genre,
-        seconds: Math.round(sec),
-        timestamp: now.getTime(),
-        hour: now.getHours(),
-        monthKey: getMonthKey(now),
-        yearKey: getYearKey(now),
-      };
-      try {
-        await recordListeningEvent(ev);
-        const all = await getAllListeningEvents();
-        setEvents(all);
-      } catch {
-        setEvents((prev) => [...prev, { ...ev, id: Date.now() }]);
-      }
-    },
-    []
-  );
+  // Sleep Timer countdown
+  useEffect(() => {
+    if (sleepMinutesLeft === null) return;
+    if (sleepMinutesLeft <= 0) {
+      audioEngine.pause();
+      setIsPlaying(false);
+      setSleepMinutesLeft(null);
+      return;
+    }
+    const timer = setInterval(() => {
+      setSleepMinutesLeft((prev) => (prev !== null ? prev - 1 : null));
+    }, 60_000);
+    return () => clearInterval(timer);
+  }, [sleepMinutesLeft]);
+
+  const flushListeningSeconds = useCallback(async (track: Track, sec: number) => {
+    if (sec < 2) return;
+    const now = new Date();
+    const ev: Omit<ListeningEvent, 'id'> = {
+      trackId: track.id,
+      title: track.title,
+      artist: track.artist,
+      genre: track.genre,
+      seconds: Math.round(sec),
+      timestamp: now.getTime(),
+      hour: now.getHours(),
+      monthKey: getMonthKey(now),
+      yearKey: getYearKey(now),
+    };
+    try {
+      await recordListeningEvent(ev);
+      const all = await getAllListeningEvents();
+      setEvents(all);
+    } catch {
+      setEvents((prev) => [...prev, { ...ev, id: Date.now() }]);
+    }
+  }, []);
 
   const playTrack = useCallback(
     async (track: Track) => {
@@ -151,6 +176,18 @@ export function App() {
 
   const handleNext = useCallback(() => {
     if (tracks.length === 0) return;
+
+    // Respect Up Next Queue first
+    if (upNextIds.length > 0) {
+      const [nextId, ...rest] = upNextIds;
+      setUpNextIds(rest);
+      const queued = tracks.find((t) => t.id === nextId);
+      if (queued) {
+        void playTrack(queued);
+        return;
+      }
+    }
+
     if (shuffle && tracks.length > 1) {
       const others = tracks.filter((t) => t.id !== currentTrack.id);
       const pick = others[Math.floor(Math.random() * others.length)];
@@ -160,7 +197,7 @@ export function App() {
     const idx = tracks.findIndex((t) => t.id === currentTrack.id);
     const next = tracks[(idx + 1) % tracks.length];
     void playTrack(next);
-  }, [tracks, shuffle, currentTrack.id, playTrack]);
+  }, [tracks, upNextIds, shuffle, currentTrack.id, playTrack]);
 
   const handlePrev = useCallback(() => {
     if (audioEngine.getCurrentTime() > 3) {
@@ -193,6 +230,21 @@ export function App() {
     }
   }, [isPlaying, currentTrack, playTrack, flushListeningSeconds]);
 
+  // OS Media Session API for hardware media keys
+  useEffect(() => {
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: currentTrack.title,
+        artist: currentTrack.artist,
+        album: `${currentTrack.album} • AIZEN`,
+      });
+      navigator.mediaSession.setActionHandler('play', () => void togglePlay());
+      navigator.mediaSession.setActionHandler('pause', () => void togglePlay());
+      navigator.mediaSession.setActionHandler('previoustrack', handlePrev);
+      navigator.mediaSession.setActionHandler('nexttrack', handleNext);
+    }
+  }, [currentTrack, togglePlay, handlePrev, handleNext]);
+
   // Audio element event listeners + listening time accumulator
   useEffect(() => {
     const el = audioEngine.getElement();
@@ -216,6 +268,11 @@ export function App() {
     };
 
     const onEnded = () => {
+      if (sleepEndOfTrack) {
+        setSleepEndOfTrack(false);
+        setIsPlaying(false);
+        return;
+      }
       if (repeat) {
         audioEngine.seek(0);
         void audioEngine.resume();
@@ -230,7 +287,7 @@ export function App() {
       el.removeEventListener('timeupdate', onTimeUpdate);
       el.removeEventListener('ended', onEnded);
     };
-  }, [currentTrack, repeat, handleNext, flushListeningSeconds]);
+  }, [currentTrack, repeat, sleepEndOfTrack, handleNext, flushListeningSeconds]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -303,7 +360,8 @@ export function App() {
 
       const audioDuration = await new Promise<number>((resolve) => {
         const tmp = new Audio(objUrl);
-        tmp.onloadedmetadata = () => resolve(Number.isFinite(tmp.duration) ? Math.round(tmp.duration) : 180);
+        tmp.onloadedmetadata = () =>
+          resolve(Number.isFinite(tmp.duration) ? Math.round(tmp.duration) : 180);
         tmp.onerror = () => resolve(180);
       });
 
@@ -399,14 +457,17 @@ export function App() {
 
   const filteredTracks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return tracks;
-    return tracks.filter(
-      (t) =>
+    return tracks.filter((t) => {
+      if (libraryFilter === 'liked' && !t.liked) return false;
+      if (libraryFilter === 'offline' && !t.downloaded) return false;
+      if (!q) return true;
+      return (
         t.title.toLowerCase().includes(q) ||
         t.artist.toLowerCase().includes(q) ||
         t.genre.toLowerCase().includes(q)
-    );
-  }, [tracks, searchQuery]);
+      );
+    });
+  }, [tracks, searchQuery, libraryFilter]);
 
   const showWrapBadge = isFirstOfMonth() || isNewYearsDay();
 
@@ -425,18 +486,21 @@ export function App() {
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl rgb-border-animated p-[2px]">
             <div className="w-full h-full bg-[#080912] rounded-[10px] flex items-center justify-center">
-              <Disc3 className={`w-5 h-5 ${isPlaying ? 'animate-spin' : ''}`} style={{ color: theme.primary }} />
+              <Disc3
+                className={`w-5 h-5 ${isPlaying ? 'animate-spin' : ''}`}
+                style={{ color: theme.primary }}
+              />
             </div>
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-base md:text-lg font-black tracking-tight">LORA X</h1>
+              <h1 className="text-base md:text-lg font-black tracking-widest">AIZEN</h1>
               <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                 <ShieldCheck className="w-3 h-3" /> Zero Ads
               </span>
             </div>
             <p className="text-[11px] text-white/50 hidden sm:block">
-              Spotify × YouTube Music • Hologram RGB Engine
+              AIZEN Music App • Hologram RGB • 0ms Engine
             </p>
           </div>
         </div>
@@ -472,13 +536,25 @@ export function App() {
           })}
         </nav>
 
-        {/* RGB Theme Selector */}
+        {/* Right Controls: Audio Lab + RGB Theme */}
         <div className="flex items-center gap-2">
+          <button
+            onClick={() => setAudioLabOpen(true)}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white transition cursor-pointer"
+            title="Open 6-Band Equalizer, Speed & Sleep Timer"
+          >
+            <Sliders className="w-3.5 h-3.5" style={{ color: theme.primary }} />
+            <span className="hidden lg:inline">EQ & Lab</span>
+            {(sleepMinutesLeft !== null || sleepEndOfTrack) && (
+              <Moon className="w-3 h-3 text-amber-300" />
+            )}
+          </button>
+
           <Palette className="w-4 h-4 text-white/60 hidden sm:block" />
           <select
             value={vibeId}
             onChange={(e) => setVibeId(e.target.value as VibeThemeId)}
-            className="bg-white/5 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none cursor-pointer"
+            className="bg-white/5 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none cursor-pointer whitespace-nowrap"
           >
             {Object.values(VIBE_THEMES).map((v) => (
               <option key={v.id} value={v.id} className="bg-[#0b0c16] text-white">
@@ -524,7 +600,10 @@ export function App() {
 
               <div className="flex items-center gap-2 text-xs text-white/60">
                 <Zap className="w-3.5 h-3.5" style={{ color: theme.primary }} />
-                <span>Space: Play/Pause • ←/→: Seek 5s</span>
+                <span>
+                  {upNextIds.length > 0 ? `${upNextIds.length} in Up Next • ` : ''}
+                  Space: Play/Pause • ←/→: Seek 5s
+                </span>
               </div>
             </div>
 
@@ -562,7 +641,7 @@ export function App() {
           <div className="max-w-5xl mx-auto space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-2xl font-black text-white">Your Instant Library</h2>
+                <h2 className="text-2xl font-black text-white">AIZEN Instant Library</h2>
                 <p className="text-xs text-white/55">
                   Zero-delay playback • Click any track to project on the Hologram Stage
                 </p>
@@ -577,6 +656,30 @@ export function App() {
                   className="w-full bg-white/5 border border-white/15 rounded-xl pl-9 pr-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
                 />
               </div>
+            </div>
+
+            {/* Smart Filter Pills */}
+            <div className="flex items-center gap-2">
+              {(
+                [
+                  { id: 'all', label: `All (${tracks.length})` },
+                  { id: 'liked', label: `Liked (${tracks.filter((t) => t.liked).length})` },
+                  { id: 'offline', label: `Offline (${tracks.filter((t) => t.downloaded).length})` },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  onClick={() => setLibraryFilter(f.id)}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
+                    libraryFilter === f.id
+                      ? 'text-black'
+                      : 'bg-white/5 text-white/70 hover:bg-white/10'
+                  }`}
+                  style={libraryFilter === f.id ? { backgroundColor: theme.primary } : undefined}
+                >
+                  {f.label}
+                </button>
+              ))}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -608,7 +711,14 @@ export function App() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        onClick={() => setUpNextIds((q) => [...q, track.id])}
+                        className="p-2 rounded-lg hover:bg-white/10 text-white/50 hover:text-cyan-300 transition cursor-pointer"
+                        title="Add to Up Next Queue"
+                      >
+                        <ListPlus className="w-4 h-4" />
+                      </button>
                       <button
                         onClick={() => void handleToggleLike(track)}
                         className="p-2 rounded-lg hover:bg-white/10 transition cursor-pointer"
@@ -775,6 +885,43 @@ export function App() {
           />
         </div>
       </footer>
+
+      {/* Audio Lab Modal (6-Band EQ, Speed, Sleep Timer) */}
+      <AudioLabModal
+        open={audioLabOpen}
+        onClose={() => setAudioLabOpen(false)}
+        theme={theme}
+        eqGains={eqGains}
+        onChangeEqBand={(idx, val) => {
+          const next = [...eqGains];
+          next[idx] = val;
+          setEqGains(next);
+          audioEngine.setEqBand(idx, val);
+        }}
+        onApplyEqPreset={(gains) => {
+          setEqGains([...gains]);
+          audioEngine.setEqGains(gains);
+        }}
+        playbackRate={playbackRate}
+        onChangePlaybackRate={(rate) => {
+          setPlaybackRate(rate);
+          audioEngine.setPlaybackRate(rate);
+        }}
+        sleepMinutesLeft={sleepMinutesLeft}
+        sleepEndOfTrack={sleepEndOfTrack}
+        onSetSleepTimer={(opt) => {
+          if (opt === null) {
+            setSleepMinutesLeft(null);
+            setSleepEndOfTrack(false);
+          } else if (opt === 'eot') {
+            setSleepMinutesLeft(null);
+            setSleepEndOfTrack(true);
+          } else {
+            setSleepEndOfTrack(false);
+            setSleepMinutesLeft(opt);
+          }
+        }}
+      />
     </div>
   );
 }

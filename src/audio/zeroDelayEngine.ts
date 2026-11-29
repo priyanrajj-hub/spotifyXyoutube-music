@@ -11,16 +11,30 @@ export interface AudioMetrics {
   spectrum: Uint8Array;
 }
 
+export const EQ_FREQUENCIES = [60, 170, 400, 1000, 3000, 8000] as const;
+
+export const EQ_PRESETS: Record<string, { label: string; gains: number[] }> = {
+  flat: { label: 'Flat (Studio)', gains: [0, 0, 0, 0, 0, 0] },
+  bass: { label: 'Sub-Bass Boost', gains: [7, 5, 2, 0, 1, 2] },
+  electronic: { label: 'Electronic / Club', gains: [5, 3, -1, 1, 4, 6] },
+  vocal: { label: 'Vocal Clarity', gains: [-2, -1, 2, 5, 4, 1] },
+  night: { label: 'Late Night Warm', gains: [3, 2, 1, 0, -2, -3] },
+  hologram: { label: 'Hologram 3D', gains: [4, 1, -2, 2, 5, 5] },
+};
+
 class ZeroDelayAudioEngine {
   private audio: HTMLAudioElement;
   private ctx: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
   private gainNode: GainNode | null = null;
+  private eqFilters: BiquadFilterNode[] = [];
+  private eqGains: number[] = [0, 0, 0, 0, 0, 0];
   private sourceNode: MediaElementAudioSourceNode | null = null;
   private spectrumData: Uint8Array = new Uint8Array(128);
   private urlCache = new Map<string, string>();
   private lastBeatTime = 0;
   private prevBass = 0;
+  private playbackRate = 1;
 
   constructor() {
     this.audio = new Audio();
@@ -30,14 +44,32 @@ class ZeroDelayAudioEngine {
 
   private ensureContext() {
     if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       this.ctx = new AudioCtx();
       this.analyser = this.ctx.createAnalyser();
       this.analyser.fftSize = 256;
       this.analyser.smoothingTimeConstant = 0.78;
       this.gainNode = this.ctx.createGain();
       this.sourceNode = this.ctx.createMediaElementSource(this.audio);
-      this.sourceNode.connect(this.analyser);
+
+      // Build 6-band parametric/graphic EQ chain
+      this.eqFilters = EQ_FREQUENCIES.map((freq, idx) => {
+        const filter = this.ctx!.createBiquadFilter();
+        filter.type = idx === 0 ? 'lowshelf' : idx === EQ_FREQUENCIES.length - 1 ? 'highshelf' : 'peaking';
+        filter.frequency.value = freq;
+        filter.Q.value = 1.1;
+        filter.gain.value = this.eqGains[idx] || 0;
+        return filter;
+      });
+
+      let prevNode: AudioNode = this.sourceNode;
+      for (const filter of this.eqFilters) {
+        prevNode.connect(filter);
+        prevNode = filter;
+      }
+      prevNode.connect(this.analyser);
       this.analyser.connect(this.gainNode);
       this.gainNode.connect(this.ctx.destination);
       this.spectrumData = new Uint8Array(this.analyser.frequencyBinCount);
@@ -47,11 +79,32 @@ class ZeroDelayAudioEngine {
     }
   }
 
+  public setEqBand(index: number, gainDb: number): void {
+    const clamped = Math.max(-12, Math.min(12, gainDb));
+    this.eqGains[index] = clamped;
+    if (this.eqFilters[index]) {
+      this.eqFilters[index].gain.value = clamped;
+    }
+  }
+
+  public setEqGains(gains: number[]): void {
+    gains.forEach((g, idx) => this.setEqBand(idx, g));
+  }
+
+  public getEqGains(): number[] {
+    return [...this.eqGains];
+  }
+
+  public setPlaybackRate(rate: number): void {
+    const clamped = Math.max(0.5, Math.min(2.0, rate));
+    this.playbackRate = clamped;
+    this.audio.playbackRate = clamped;
+  }
+
   public async resolveTrackUrl(track: Track): Promise<string> {
     const cached = this.urlCache.get(track.id);
     if (cached) return cached;
 
-    // 1. Check IndexedDB offline blob cache first (instant local playback)
     try {
       const blob = await getAudioBlob(track.id);
       if (blob) {
@@ -60,10 +113,9 @@ class ZeroDelayAudioEngine {
         return objUrl;
       }
     } catch {
-      // Fallback to source
+      // Fallback
     }
 
-    // 2. Built-in zero-delay procedural synth track
     if (track.sourceType === 'synth' && track.synthPreset) {
       const blob = generateSynthWavBlob(track.synthPreset, track.duration);
       const objUrl = URL.createObjectURL(blob);
@@ -71,7 +123,6 @@ class ZeroDelayAudioEngine {
       return objUrl;
     }
 
-    // 3. Direct URL or existing object URL
     if (track.audioUrl) {
       this.urlCache.set(track.id, track.audioUrl);
       return track.audioUrl;
@@ -84,7 +135,7 @@ class ZeroDelayAudioEngine {
     try {
       await this.resolveTrackUrl(track);
     } catch {
-      // Ignore prewarm errors
+      // Ignore
     }
   }
 
@@ -96,11 +147,13 @@ class ZeroDelayAudioEngine {
       this.audio.load();
     }
     this.audio.currentTime = 0;
+    this.audio.playbackRate = this.playbackRate;
     await this.audio.play();
   }
 
   public async resume(): Promise<void> {
     this.ensureContext();
+    this.audio.playbackRate = this.playbackRate;
     await this.audio.play();
   }
 

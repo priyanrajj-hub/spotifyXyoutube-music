@@ -125,7 +125,7 @@ export const WrapDashboard: React.FC<WrapDashboardProps> = ({
             {simulateDrop ? 'Hide Drop Banner' : 'Preview 1st/NY Drop'}
           </button>
 
-          {events.length === 0 && (
+          {summary.totalPlays === 0 && (
             <button
               onClick={() => void onSeedDemoHistory()}
               className="px-3 py-1.5 rounded-xl text-xs font-semibold text-black transition cursor-pointer"
