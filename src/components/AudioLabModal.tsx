@@ -49,7 +49,7 @@ export const AudioLabModal: React.FC<AudioLabModalProps> = ({
             <Sliders className="w-5 h-5" style={{ color: theme.primary }} />
             <div>
               <h2 className="text-lg font-black text-white">AIZEN Audio Lab</h2>
-              <p className="text-xs text-white/55">6-Band Equalizer • Speed • Sleep Timer</p>
+              <p className="text-xs text-white/55">10-Band Hi-Fi Equalizer • Speed (0.5x–3x) • Sleep Timer</p>
             </div>
           </div>
           <button
@@ -64,7 +64,7 @@ export const AudioLabModal: React.FC<AudioLabModalProps> = ({
         <div className="space-y-3">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-white/70">
-              6-Band Parametric Equalizer
+              10-Band Parametric Equalizer
             </h3>
             <button
               onClick={() => onApplyEqPreset(EQ_PRESETS.flat.gains)}
@@ -88,7 +88,7 @@ export const AudioLabModal: React.FC<AudioLabModalProps> = ({
           </div>
 
           {/* Sliders */}
-          <div className="grid grid-cols-6 gap-2 bg-black/40 rounded-2xl p-4 border border-white/10">
+          <div className="grid grid-cols-5 sm:grid-cols-10 gap-2 bg-black/40 rounded-2xl p-4 border border-white/10">
             {EQ_FREQUENCIES.map((freq, idx) => {
               const val = eqGains[idx] ?? 0;
               return (
@@ -124,7 +124,7 @@ export const AudioLabModal: React.FC<AudioLabModalProps> = ({
               Playback Speed ({playbackRate}x)
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {[0.75, 0.9, 1.0, 1.15, 1.25, 1.5].map((r) => (
+              {[0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0].map((r) => (
                 <button
                   key={r}
                   onClick={() => onChangePlaybackRate(r)}

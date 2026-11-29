@@ -11,15 +11,15 @@ export interface AudioMetrics {
   spectrum: Uint8Array;
 }
 
-export const EQ_FREQUENCIES = [60, 170, 400, 1000, 3000, 8000] as const;
+export const EQ_FREQUENCIES = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000] as const;
 
 export const EQ_PRESETS: Record<string, { label: string; gains: number[] }> = {
-  flat: { label: 'Flat (Studio)', gains: [0, 0, 0, 0, 0, 0] },
-  bass: { label: 'Sub-Bass Boost', gains: [7, 5, 2, 0, 1, 2] },
-  electronic: { label: 'Electronic / Club', gains: [5, 3, -1, 1, 4, 6] },
-  vocal: { label: 'Vocal Clarity', gains: [-2, -1, 2, 5, 4, 1] },
-  night: { label: 'Late Night Warm', gains: [3, 2, 1, 0, -2, -3] },
-  hologram: { label: 'Hologram 3D', gains: [4, 1, -2, 2, 5, 5] },
+  flat: { label: 'Flat (Studio)', gains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+  bass: { label: 'Sub-Bass Boost', gains: [8, 7, 5, 2, 0, 0, 1, 2, 2, 1] },
+  electronic: { label: 'Electronic / Club', gains: [6, 5, 3, -1, 0, 1, 3, 4, 6, 5] },
+  vocal: { label: 'Podcast / Vocal', gains: [-3, -2, -1, 1, 3, 5, 5, 3, 1, 0] },
+  night: { label: 'Late Night Warm', gains: [3, 3, 2, 1, 0, 0, -1, -2, -3, -4] },
+  hologram: { label: 'Hologram 3D', gains: [5, 4, 1, -2, 0, 2, 4, 5, 5, 4] },
 };
 
 class ZeroDelayAudioEngine {
@@ -28,7 +28,7 @@ class ZeroDelayAudioEngine {
   private analyser: AnalyserNode | null = null;
   private gainNode: GainNode | null = null;
   private eqFilters: BiquadFilterNode[] = [];
-  private eqGains: number[] = [0, 0, 0, 0, 0, 0];
+  private eqGains: number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   private sourceNode: MediaElementAudioSourceNode | null = null;
   private spectrumData: Uint8Array = new Uint8Array(128);
   private urlCache = new Map<string, string>();

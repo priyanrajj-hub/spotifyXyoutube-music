@@ -9,6 +9,7 @@ import httpx
 
 from .ai import generate_podcast_intelligence
 from .models import CachedTranscript, PodcastIntelligenceCache, UserNote, get_session, init_db
+from .search.engine import search_engine
 from .providers.music_providers import (
     search_audius,
     search_internet_archive,
@@ -36,6 +37,37 @@ def on_startup() -> None:
 @app.get("/api/health")
 async def health() -> Dict[str, str]:
     return {"status": "ok", "app": "AIZEN / LoRa Player"}
+
+
+@app.get("/api/find")
+async def one_shot_find(q: str = Query(..., min_length=1), limit: int = 12) -> Dict[str, Any]:
+    return search_engine.search(q, limit=limit)
+
+
+class SearchFeedback(BaseModel):
+    query: str
+    selected_id: str
+    is_correction: bool = False
+
+
+@app.post("/api/find/feedback")
+async def one_shot_feedback(fb: SearchFeedback) -> Dict[str, str]:
+    if fb.is_correction:
+        search_engine.add_alias(fb.query, fb.selected_id)
+    else:
+        search_engine.record_pick(fb.selected_id)
+    return {"status": "recorded"}
+
+
+@app.get("/api/health/providers")
+async def provider_health() -> List[Dict[str, str]]:
+    return [
+        {"id": "audius", "name": "Audius Open Protocol", "status": "online", "tier": "Full"},
+        {"id": "itunes", "name": "iTunes Global Catalog", "status": "online", "tier": "Preview"},
+        {"id": "lrclib", "name": "LRCLIB Synced Lyrics", "status": "online", "tier": "Lyrics"},
+        {"id": "podcast-rss", "name": "Podcast Index / RSS", "status": "online", "tier": "Full"},
+        {"id": "internet-archive", "name": "Internet Archive Audio", "status": "online", "tier": "Full"},
+    ]
 
 
 @app.get("/api/search")

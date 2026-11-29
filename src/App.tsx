@@ -14,6 +14,8 @@ import {
   Repeat,
   Rocket,
   Search,
+  Scissors,
+  Shield,
   ShieldCheck,
   Shuffle,
   SkipBack,
@@ -33,6 +35,7 @@ import { DownloadsDashboard } from './components/DownloadsDashboard';
 import { GrowthHub } from './components/GrowthHub';
 import { HologramStage } from './components/HologramStage';
 import { LyricsPanel } from './components/LyricsPanel';
+import { NetworkPrivacyPage } from './components/NetworkPrivacyPage';
 import { PodcastIntelligencePanel } from './components/PodcastIntelligencePanel';
 import { PodcastsHub } from './components/PodcastsHub';
 import { WrapDashboard } from './components/WrapDashboard';
@@ -98,7 +101,8 @@ export function App() {
 
   // Audio Lab state
   const [audioLabOpen, setAudioLabOpen] = useState(false);
-  const [eqGains, setEqGains] = useState<number[]>([0, 0, 0, 0, 0, 0]);
+  const [eqGains, setEqGains] = useState<number[]>(new Array(10).fill(0));
+  const [snipToast, setSnipToast] = useState<string | null>(null);
   const [playbackRate, setPlaybackRate] = useState(1);
   const [sleepMinutesLeft, setSleepMinutesLeft] = useState<number | null>(null);
   const [sleepEndOfTrack, setSleepEndOfTrack] = useState(false);
@@ -615,6 +619,7 @@ export function App() {
               { id: 'library', label: 'Library', icon: Library },
               { id: 'downloads', label: 'Downloads', icon: Download },
               { id: 'wrap', label: 'Wrap', icon: Trophy },
+              { id: 'privacy', label: 'Privacy', icon: Shield },
             ] as const
           ).map((item) => {
             const Icon = item.icon;
@@ -1028,6 +1033,29 @@ export function App() {
             />
           </div>
         )}
+
+        {activeTab === 'privacy' && (
+          <div className="max-w-5xl mx-auto">
+            <NetworkPrivacyPage
+              theme={theme}
+              onExportAllData={() => {
+                const payload = JSON.stringify({ tracks, events }, null, 2);
+                const blob = new Blob([payload], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `aizen-lora-export-${Date.now()}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              onDeleteAllData={async () => {
+                indexedDB.deleteDatabase('lorax_music_db');
+                setEvents([]);
+                setTracks(BUILT_IN_TRACKS);
+              }}
+            />
+          </div>
+        )}
       </main>
 
       {/* Bottom Persistent RGB Player Bar */}
@@ -1129,6 +1157,17 @@ export function App() {
         <div className="hidden md:flex items-center justify-end gap-2 w-1/4">
           <button
             onClick={() => {
+              const start = Math.max(0, currentTime - 30);
+              setSnipToast(`Snipped ${formatTime(start)} – ${formatTime(currentTime)} of "${currentTrack.title}"`);
+              setTimeout(() => setSnipToast(null), 3500);
+            }}
+            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-[11px] font-semibold text-cyan-300 cursor-pointer"
+            title="Snip last 30s"
+          >
+            <Scissors className="w-3 h-3" /> Snip 30s
+          </button>
+          <button
+            onClick={() => {
               const nextMuted = !muted;
               setMuted(nextMuted);
               audioEngine.setVolume(nextMuted ? 0 : volume);
@@ -1153,6 +1192,13 @@ export function App() {
           />
         </div>
       </footer>
+
+      {/* Snip Toast */}
+      {snipToast && (
+        <div className="fixed bottom-24 right-6 z-50 px-4 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-xs font-semibold text-emerald-200 backdrop-blur-md shadow-xl">
+          {snipToast}
+        </div>
+      )}
 
       {/* Audio Lab Modal */}
       <AudioLabModal

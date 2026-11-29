@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Globe, RefreshCw, Search, Play, Plus, Radio } from 'lucide-react';
+import { Globe, RefreshCw, Search, Play, Plus, Radio, Mic, Sparkles, Compass } from 'lucide-react';
 import { LANGUAGE_REGIONS } from '../services/globalCatalog';
 import { Track, VibeTheme } from '../types';
 import { formatTime } from '../utils/lrcParser';
@@ -36,6 +36,34 @@ export const DiscoverHub: React.FC<DiscoverHubProps> = ({
   onSaveToLibrary,
 }) => {
   const [query, setQuery] = useState('');
+  const [exploration, setExploration] = useState(40);
+  const [listeningVoice, setListeningVoice] = useState(false);
+
+  const handleVoiceSearch = () => {
+    const SpeechRec =
+      (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown }).SpeechRecognition ||
+      (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
+    if (!SpeechRec) return;
+    setListeningVoice(true);
+    const rec = new SpeechRec() as {
+      lang: string;
+      onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+      onerror: () => void;
+      onend: () => void;
+      start: () => void;
+    };
+    rec.lang = 'en-US';
+    rec.onresult = (e) => {
+      const text = e.results?.[0]?.[0]?.transcript || '';
+      if (text) {
+        setQuery(text);
+        void onSearch(text);
+      }
+    };
+    rec.onerror = () => setListeningVoice(false);
+    rec.onend = () => setListeningVoice(false);
+    rec.start();
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,14 +114,51 @@ export const DiscoverHub: React.FC<DiscoverHubProps> = ({
           />
         </div>
         <button
+          type="button"
+          onClick={handleVoiceSearch}
+          className={`px-3.5 py-2.5 rounded-xl text-xs font-bold border transition cursor-pointer flex items-center gap-1.5 ${
+            listeningVoice
+              ? 'bg-rose-500/25 border-rose-400 text-rose-200 animate-pulse'
+              : 'bg-white/5 border-white/15 text-white/80 hover:bg-white/15'
+          }`}
+          title="Voice Search (Web Speech API)"
+        >
+          <Mic className="w-4 h-4" />
+          <span className="hidden sm:inline">{listeningVoice ? 'Listening...' : 'Voice / Hum'}</span>
+        </button>
+        <button
           type="submit"
           disabled={isSearching}
           className="px-5 py-2.5 rounded-xl text-xs font-bold text-black cursor-pointer transition hover:opacity-90"
           style={{ backgroundColor: theme.secondary }}
         >
-          {isSearching ? 'Searching...' : 'Search All'}
+          {isSearching ? 'Searching...' : 'Find'}
         </button>
       </form>
+
+      {/* Exploration Slider (Familiar <-> Adventurous) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs">
+        <div className="flex items-center gap-2 text-white/75">
+          <Compass className="w-4 h-4" style={{ color: theme.primary }} />
+          <span className="font-semibold">Discovery Exploration:</span>
+          <span className="text-white/50">Familiar</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={exploration}
+            onChange={(e) => setExploration(Number(e.target.value))}
+            className="w-28 accent-cyan-400 cursor-pointer"
+          />
+          <span className="text-cyan-300 font-semibold">
+            {exploration > 65 ? 'Adventurous' : exploration > 35 ? 'Balanced' : 'Familiar'} ({exploration}%)
+          </span>
+        </div>
+        <span className="text-[11px] text-white/50 flex items-center gap-1">
+          <Sparkles className="w-3 h-3" style={{ color: theme.secondary }} />
+          Coverage: Full Stream &gt; Official Embed &gt; Preview
+        </span>
+      </div>
 
       {/* Language / Region Selector */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
@@ -150,7 +215,7 @@ export const DiscoverHub: React.FC<DiscoverHubProps> = ({
                     {track.artist} • {track.genre}
                   </p>
                   <p className="text-[10px] text-cyan-300/80 font-mono">
-                    {track.album === 'Audius Full Stream' ? 'FULL STREAM' : 'INSTANT'} • {formatTime(track.duration)}
+                    {track.album === 'Audius Full Stream' ? 'FULL STREAM' : 'PREVIEW'} • {formatTime(track.duration)}
                   </p>
                 </div>
               </div>

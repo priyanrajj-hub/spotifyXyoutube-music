@@ -1,0 +1,1852 @@
+[
+  {
+    "query": "Blinding Lights",
+    "expectedId": "mb-blinding-lights",
+    "category": "exact"
+  },
+  {
+    "query": "Blinding Lights song",
+    "expectedId": "mb-blinding-lights",
+    "category": "exact"
+  },
+  {
+    "query": "Blinding Lights mp3",
+    "expectedId": "mb-blinding-lights",
+    "category": "exact"
+  },
+  {
+    "query": "Blinding Lights lyrics",
+    "expectedId": "mb-blinding-lights",
+    "category": "exact"
+  },
+  {
+    "query": "Blinding Lights full",
+    "expectedId": "mb-blinding-lights",
+    "category": "exact"
+  },
+  {
+    "query": "Kaavaalaa",
+    "expectedId": "mb-kaavaalaa",
+    "category": "exact"
+  },
+  {
+    "query": "Kaavaalaa song",
+    "expectedId": "mb-kaavaalaa",
+    "category": "exact"
+  },
+  {
+    "query": "Kaavaalaa mp3",
+    "expectedId": "mb-kaavaalaa",
+    "category": "exact"
+  },
+  {
+    "query": "Kaavaalaa lyrics",
+    "expectedId": "mb-kaavaalaa",
+    "category": "exact"
+  },
+  {
+    "query": "Kaavaalaa full",
+    "expectedId": "mb-kaavaalaa",
+    "category": "exact"
+  },
+  {
+    "query": "Why This Kolaveri Di",
+    "expectedId": "mb-why-this-kolaveri",
+    "category": "exact"
+  },
+  {
+    "query": "Why This Kolaveri Di song",
+    "expectedId": "mb-why-this-kolaveri",
+    "category": "exact"
+  },
+  {
+    "query": "Why This Kolaveri Di mp3",
+    "expectedId": "mb-why-this-kolaveri",
+    "category": "exact"
+  },
+  {
+    "query": "Why This Kolaveri Di lyrics",
+    "expectedId": "mb-why-this-kolaveri",
+    "category": "exact"
+  },
+  {
+    "query": "Why This Kolaveri Di full",
+    "expectedId": "mb-why-this-kolaveri",
+    "category": "exact"
+  },
+  {
+    "query": "Hukum",
+    "expectedId": "mb-hukum",
+    "category": "exact"
+  },
+  {
+    "query": "Hukum song",
+    "expectedId": "mb-hukum",
+    "category": "exact"
+  },
+  {
+    "query": "Hukum mp3",
+    "expectedId": "mb-hukum",
+    "category": "exact"
+  },
+  {
+    "query": "Hukum lyrics",
+    "expectedId": "mb-hukum",
+    "category": "exact"
+  },
+  {
+    "query": "Hukum full",
+    "expectedId": "mb-hukum",
+    "category": "exact"
+  },
+  {
+    "query": "Katchi Sera",
+    "expectedId": "mb-katchi-sera",
+    "category": "exact"
+  },
+  {
+    "query": "Katchi Sera song",
+    "expectedId": "mb-katchi-sera",
+    "category": "exact"
+  },
+  {
+    "query": "Katchi Sera mp3",
+    "expectedId": "mb-katchi-sera",
+    "category": "exact"
+  },
+  {
+    "query": "Katchi Sera lyrics",
+    "expectedId": "mb-katchi-sera",
+    "category": "exact"
+  },
+  {
+    "query": "Katchi Sera full",
+    "expectedId": "mb-katchi-sera",
+    "category": "exact"
+  },
+  {
+    "query": "Aasa Kooda",
+    "expectedId": "mb-aasa-kooda",
+    "category": "exact"
+  },
+  {
+    "query": "Aasa Kooda song",
+    "expectedId": "mb-aasa-kooda",
+    "category": "exact"
+  },
+  {
+    "query": "Aasa Kooda mp3",
+    "expectedId": "mb-aasa-kooda",
+    "category": "exact"
+  },
+  {
+    "query": "Aasa Kooda lyrics",
+    "expectedId": "mb-aasa-kooda",
+    "category": "exact"
+  },
+  {
+    "query": "Aasa Kooda full",
+    "expectedId": "mb-aasa-kooda",
+    "category": "exact"
+  },
+  {
+    "query": "Munbe Vaa",
+    "expectedId": "mb-munbe-vaa",
+    "category": "exact"
+  },
+  {
+    "query": "Munbe Vaa song",
+    "expectedId": "mb-munbe-vaa",
+    "category": "exact"
+  },
+  {
+    "query": "Munbe Vaa mp3",
+    "expectedId": "mb-munbe-vaa",
+    "category": "exact"
+  },
+  {
+    "query": "Munbe Vaa lyrics",
+    "expectedId": "mb-munbe-vaa",
+    "category": "exact"
+  },
+  {
+    "query": "Munbe Vaa full",
+    "expectedId": "mb-munbe-vaa",
+    "category": "exact"
+  },
+  {
+    "query": "Chaiyya Chaiyya",
+    "expectedId": "mb-chaiyya-chaiyya",
+    "category": "exact"
+  },
+  {
+    "query": "Chaiyya Chaiyya song",
+    "expectedId": "mb-chaiyya-chaiyya",
+    "category": "exact"
+  },
+  {
+    "query": "Chaiyya Chaiyya mp3",
+    "expectedId": "mb-chaiyya-chaiyya",
+    "category": "exact"
+  },
+  {
+    "query": "Chaiyya Chaiyya lyrics",
+    "expectedId": "mb-chaiyya-chaiyya",
+    "category": "exact"
+  },
+  {
+    "query": "Chaiyya Chaiyya full",
+    "expectedId": "mb-chaiyya-chaiyya",
+    "category": "exact"
+  },
+  {
+    "query": "Tum Hi Ho",
+    "expectedId": "mb-tum-hi-ho",
+    "category": "exact"
+  },
+  {
+    "query": "Tum Hi Ho song",
+    "expectedId": "mb-tum-hi-ho",
+    "category": "exact"
+  },
+  {
+    "query": "Tum Hi Ho mp3",
+    "expectedId": "mb-tum-hi-ho",
+    "category": "exact"
+  },
+  {
+    "query": "Tum Hi Ho lyrics",
+    "expectedId": "mb-tum-hi-ho",
+    "category": "exact"
+  },
+  {
+    "query": "Tum Hi Ho full",
+    "expectedId": "mb-tum-hi-ho",
+    "category": "exact"
+  },
+  {
+    "query": "Kesariya",
+    "expectedId": "mb-kesariya",
+    "category": "exact"
+  },
+  {
+    "query": "Kesariya song",
+    "expectedId": "mb-kesariya",
+    "category": "exact"
+  },
+  {
+    "query": "Kesariya mp3",
+    "expectedId": "mb-kesariya",
+    "category": "exact"
+  },
+  {
+    "query": "Kesariya lyrics",
+    "expectedId": "mb-kesariya",
+    "category": "exact"
+  },
+  {
+    "query": "Kesariya full",
+    "expectedId": "mb-kesariya",
+    "category": "exact"
+  },
+  {
+    "query": "Naatu Naatu",
+    "expectedId": "mb-naatu-naatu",
+    "category": "exact"
+  },
+  {
+    "query": "Naatu Naatu song",
+    "expectedId": "mb-naatu-naatu",
+    "category": "exact"
+  },
+  {
+    "query": "Naatu Naatu mp3",
+    "expectedId": "mb-naatu-naatu",
+    "category": "exact"
+  },
+  {
+    "query": "Naatu Naatu lyrics",
+    "expectedId": "mb-naatu-naatu",
+    "category": "exact"
+  },
+  {
+    "query": "Naatu Naatu full",
+    "expectedId": "mb-naatu-naatu",
+    "category": "exact"
+  },
+  {
+    "query": "Jimikki Kammal",
+    "expectedId": "mb-jimikki-kammal",
+    "category": "exact"
+  },
+  {
+    "query": "Jimikki Kammal song",
+    "expectedId": "mb-jimikki-kammal",
+    "category": "exact"
+  },
+  {
+    "query": "Jimikki Kammal mp3",
+    "expectedId": "mb-jimikki-kammal",
+    "category": "exact"
+  },
+  {
+    "query": "Jimikki Kammal lyrics",
+    "expectedId": "mb-jimikki-kammal",
+    "category": "exact"
+  },
+  {
+    "query": "Jimikki Kammal full",
+    "expectedId": "mb-jimikki-kammal",
+    "category": "exact"
+  },
+  {
+    "query": "Illuminati",
+    "expectedId": "mb-illuminati",
+    "category": "exact"
+  },
+  {
+    "query": "Illuminati song",
+    "expectedId": "mb-illuminati",
+    "category": "exact"
+  },
+  {
+    "query": "Illuminati mp3",
+    "expectedId": "mb-illuminati",
+    "category": "exact"
+  },
+  {
+    "query": "Illuminati lyrics",
+    "expectedId": "mb-illuminati",
+    "category": "exact"
+  },
+  {
+    "query": "Illuminati full",
+    "expectedId": "mb-illuminati",
+    "category": "exact"
+  },
+  {
+    "query": "FREELY TOMORROW",
+    "expectedId": "mb-freely-tomorrow-miku",
+    "category": "exact"
+  },
+  {
+    "query": "FREELY TOMORROW song",
+    "expectedId": "mb-freely-tomorrow-miku",
+    "category": "exact"
+  },
+  {
+    "query": "FREELY TOMORROW mp3",
+    "expectedId": "mb-freely-tomorrow-miku",
+    "category": "exact"
+  },
+  {
+    "query": "FREELY TOMORROW lyrics",
+    "expectedId": "mb-freely-tomorrow-miku",
+    "category": "exact"
+  },
+  {
+    "query": "FREELY TOMORROW full",
+    "expectedId": "mb-freely-tomorrow-miku",
+    "category": "exact"
+  },
+  {
+    "query": "Dynamite",
+    "expectedId": "mb-dynamite-bts",
+    "category": "exact"
+  },
+  {
+    "query": "Dynamite song",
+    "expectedId": "mb-dynamite-bts",
+    "category": "exact"
+  },
+  {
+    "query": "Dynamite mp3",
+    "expectedId": "mb-dynamite-bts",
+    "category": "exact"
+  },
+  {
+    "query": "Dynamite lyrics",
+    "expectedId": "mb-dynamite-bts",
+    "category": "exact"
+  },
+  {
+    "query": "Dynamite full",
+    "expectedId": "mb-dynamite-bts",
+    "category": "exact"
+  },
+  {
+    "query": "Bohemian Rhapsody",
+    "expectedId": "mb-bohemian-rhapsody",
+    "category": "exact"
+  },
+  {
+    "query": "Bohemian Rhapsody song",
+    "expectedId": "mb-bohemian-rhapsody",
+    "category": "exact"
+  },
+  {
+    "query": "Bohemian Rhapsody mp3",
+    "expectedId": "mb-bohemian-rhapsody",
+    "category": "exact"
+  },
+  {
+    "query": "Bohemian Rhapsody lyrics",
+    "expectedId": "mb-bohemian-rhapsody",
+    "category": "exact"
+  },
+  {
+    "query": "Bohemian Rhapsody full",
+    "expectedId": "mb-bohemian-rhapsody",
+    "category": "exact"
+  },
+  {
+    "query": "Despacito",
+    "expectedId": "mb-despacito",
+    "category": "exact"
+  },
+  {
+    "query": "Despacito song",
+    "expectedId": "mb-despacito",
+    "category": "exact"
+  },
+  {
+    "query": "Despacito mp3",
+    "expectedId": "mb-despacito",
+    "category": "exact"
+  },
+  {
+    "query": "Despacito lyrics",
+    "expectedId": "mb-despacito",
+    "category": "exact"
+  },
+  {
+    "query": "Despacito full",
+    "expectedId": "mb-despacito",
+    "category": "exact"
+  },
+  {
+    "query": "Huberman Lab",
+    "expectedId": "mb-pod-huberman",
+    "category": "podcast"
+  },
+  {
+    "query": "Huberman Lab song",
+    "expectedId": "mb-pod-huberman",
+    "category": "podcast"
+  },
+  {
+    "query": "Huberman Lab mp3",
+    "expectedId": "mb-pod-huberman",
+    "category": "podcast"
+  },
+  {
+    "query": "Huberman Lab lyrics",
+    "expectedId": "mb-pod-huberman",
+    "category": "podcast"
+  },
+  {
+    "query": "Huberman Lab full",
+    "expectedId": "mb-pod-huberman",
+    "category": "podcast"
+  },
+  {
+    "query": "Lex Fridman Podcast",
+    "expectedId": "mb-pod-lex",
+    "category": "podcast"
+  },
+  {
+    "query": "Lex Fridman Podcast song",
+    "expectedId": "mb-pod-lex",
+    "category": "podcast"
+  },
+  {
+    "query": "Lex Fridman Podcast mp3",
+    "expectedId": "mb-pod-lex",
+    "category": "podcast"
+  },
+  {
+    "query": "Lex Fridman Podcast lyrics",
+    "expectedId": "mb-pod-lex",
+    "category": "podcast"
+  },
+  {
+    "query": "Lex Fridman Podcast full",
+    "expectedId": "mb-pod-lex",
+    "category": "podcast"
+  },
+  {
+    "query": "Deep Questions",
+    "expectedId": "mb-pod-habits",
+    "category": "podcast"
+  },
+  {
+    "query": "Deep Questions song",
+    "expectedId": "mb-pod-habits",
+    "category": "podcast"
+  },
+  {
+    "query": "Deep Questions mp3",
+    "expectedId": "mb-pod-habits",
+    "category": "podcast"
+  },
+  {
+    "query": "Deep Questions lyrics",
+    "expectedId": "mb-pod-habits",
+    "category": "podcast"
+  },
+  {
+    "query": "Deep Questions full",
+    "expectedId": "mb-pod-habits",
+    "category": "podcast"
+  },
+  {
+    "query": "Figuring Out Raj Shamani",
+    "expectedId": "mb-pod-raj",
+    "category": "podcast"
+  },
+  {
+    "query": "Figuring Out Raj Shamani song",
+    "expectedId": "mb-pod-raj",
+    "category": "podcast"
+  },
+  {
+    "query": "Figuring Out Raj Shamani mp3",
+    "expectedId": "mb-pod-raj",
+    "category": "podcast"
+  },
+  {
+    "query": "Figuring Out Raj Shamani lyrics",
+    "expectedId": "mb-pod-raj",
+    "category": "podcast"
+  },
+  {
+    "query": "Figuring Out Raj Shamani full",
+    "expectedId": "mb-pod-raj",
+    "category": "podcast"
+  },
+  {
+    "query": "blinding lihgts",
+    "expectedId": "mb-blinding-lights",
+    "category": "typo"
+  },
+  {
+    "query": "blinding lihgts song",
+    "expectedId": "mb-blinding-lights",
+    "category": "typo"
+  },
+  {
+    "query": "blinding lihgts mp3",
+    "expectedId": "mb-blinding-lights",
+    "category": "typo"
+  },
+  {
+    "query": "blinding lihgts lyrics",
+    "expectedId": "mb-blinding-lights",
+    "category": "typo"
+  },
+  {
+    "query": "blinding lihgts full",
+    "expectedId": "mb-blinding-lights",
+    "category": "typo"
+  },
+  {
+    "query": "kavaala",
+    "expectedId": "mb-kaavaalaa",
+    "category": "typo"
+  },
+  {
+    "query": "kavaala song",
+    "expectedId": "mb-kaavaalaa",
+    "category": "typo"
+  },
+  {
+    "query": "kavaala mp3",
+    "expectedId": "mb-kaavaalaa",
+    "category": "typo"
+  },
+  {
+    "query": "kavaala lyrics",
+    "expectedId": "mb-kaavaalaa",
+    "category": "typo"
+  },
+  {
+    "query": "kavaala full",
+    "expectedId": "mb-kaavaalaa",
+    "category": "typo"
+  },
+  {
+    "query": "kavalaa",
+    "expectedId": "mb-kaavaalaa",
+    "category": "typo"
+  },
+  {
+    "query": "kavalaa song",
+    "expectedId": "mb-kaavaalaa",
+    "category": "typo"
+  },
+  {
+    "query": "kavalaa mp3",
+    "expectedId": "mb-kaavaalaa",
+    "category": "typo"
+  },
+  {
+    "query": "kavalaa lyrics",
+    "expectedId": "mb-kaavaalaa",
+    "category": "typo"
+  },
+  {
+    "query": "kavalaa full",
+    "expectedId": "mb-kaavaalaa",
+    "category": "typo"
+  },
+  {
+    "query": "kolaveri de",
+    "expectedId": "mb-why-this-kolaveri",
+    "category": "typo"
+  },
+  {
+    "query": "kolaveri de song",
+    "expectedId": "mb-why-this-kolaveri",
+    "category": "typo"
+  },
+  {
+    "query": "kolaveri de mp3",
+    "expectedId": "mb-why-this-kolaveri",
+    "category": "typo"
+  },
+  {
+    "query": "kolaveri de lyrics",
+    "expectedId": "mb-why-this-kolaveri",
+    "category": "typo"
+  },
+  {
+    "query": "kolaveri de full",
+    "expectedId": "mb-why-this-kolaveri",
+    "category": "typo"
+  },
+  {
+    "query": "hukkum",
+    "expectedId": "mb-hukum",
+    "category": "typo"
+  },
+  {
+    "query": "hukkum song",
+    "expectedId": "mb-hukum",
+    "category": "typo"
+  },
+  {
+    "query": "hukkum mp3",
+    "expectedId": "mb-hukum",
+    "category": "typo"
+  },
+  {
+    "query": "hukkum lyrics",
+    "expectedId": "mb-hukum",
+    "category": "typo"
+  },
+  {
+    "query": "hukkum full",
+    "expectedId": "mb-hukum",
+    "category": "typo"
+  },
+  {
+    "query": "kachi sera",
+    "expectedId": "mb-katchi-sera",
+    "category": "typo"
+  },
+  {
+    "query": "kachi sera song",
+    "expectedId": "mb-katchi-sera",
+    "category": "typo"
+  },
+  {
+    "query": "kachi sera mp3",
+    "expectedId": "mb-katchi-sera",
+    "category": "typo"
+  },
+  {
+    "query": "kachi sera lyrics",
+    "expectedId": "mb-katchi-sera",
+    "category": "typo"
+  },
+  {
+    "query": "kachi sera full",
+    "expectedId": "mb-katchi-sera",
+    "category": "typo"
+  },
+  {
+    "query": "asa kuda",
+    "expectedId": "mb-aasa-kooda",
+    "category": "typo"
+  },
+  {
+    "query": "asa kuda song",
+    "expectedId": "mb-aasa-kooda",
+    "category": "typo"
+  },
+  {
+    "query": "asa kuda mp3",
+    "expectedId": "mb-aasa-kooda",
+    "category": "typo"
+  },
+  {
+    "query": "asa kuda lyrics",
+    "expectedId": "mb-aasa-kooda",
+    "category": "typo"
+  },
+  {
+    "query": "asa kuda full",
+    "expectedId": "mb-aasa-kooda",
+    "category": "typo"
+  },
+  {
+    "query": "munbe va",
+    "expectedId": "mb-munbe-vaa",
+    "category": "typo"
+  },
+  {
+    "query": "munbe va song",
+    "expectedId": "mb-munbe-vaa",
+    "category": "typo"
+  },
+  {
+    "query": "munbe va mp3",
+    "expectedId": "mb-munbe-vaa",
+    "category": "typo"
+  },
+  {
+    "query": "munbe va lyrics",
+    "expectedId": "mb-munbe-vaa",
+    "category": "typo"
+  },
+  {
+    "query": "munbe va full",
+    "expectedId": "mb-munbe-vaa",
+    "category": "typo"
+  },
+  {
+    "query": "chaiya chaiya",
+    "expectedId": "mb-chaiyya-chaiyya",
+    "category": "typo"
+  },
+  {
+    "query": "chaiya chaiya song",
+    "expectedId": "mb-chaiyya-chaiyya",
+    "category": "typo"
+  },
+  {
+    "query": "chaiya chaiya mp3",
+    "expectedId": "mb-chaiyya-chaiyya",
+    "category": "typo"
+  },
+  {
+    "query": "chaiya chaiya lyrics",
+    "expectedId": "mb-chaiyya-chaiyya",
+    "category": "typo"
+  },
+  {
+    "query": "chaiya chaiya full",
+    "expectedId": "mb-chaiyya-chaiyya",
+    "category": "typo"
+  },
+  {
+    "query": "tum hi hoo",
+    "expectedId": "mb-tum-hi-ho",
+    "category": "typo"
+  },
+  {
+    "query": "tum hi hoo song",
+    "expectedId": "mb-tum-hi-ho",
+    "category": "typo"
+  },
+  {
+    "query": "tum hi hoo mp3",
+    "expectedId": "mb-tum-hi-ho",
+    "category": "typo"
+  },
+  {
+    "query": "tum hi hoo lyrics",
+    "expectedId": "mb-tum-hi-ho",
+    "category": "typo"
+  },
+  {
+    "query": "tum hi hoo full",
+    "expectedId": "mb-tum-hi-ho",
+    "category": "typo"
+  },
+  {
+    "query": "kesaria",
+    "expectedId": "mb-kesariya",
+    "category": "typo"
+  },
+  {
+    "query": "kesaria song",
+    "expectedId": "mb-kesariya",
+    "category": "typo"
+  },
+  {
+    "query": "kesaria mp3",
+    "expectedId": "mb-kesariya",
+    "category": "typo"
+  },
+  {
+    "query": "kesaria lyrics",
+    "expectedId": "mb-kesariya",
+    "category": "typo"
+  },
+  {
+    "query": "kesaria full",
+    "expectedId": "mb-kesariya",
+    "category": "typo"
+  },
+  {
+    "query": "natu natu",
+    "expectedId": "mb-naatu-naatu",
+    "category": "typo"
+  },
+  {
+    "query": "natu natu song",
+    "expectedId": "mb-naatu-naatu",
+    "category": "typo"
+  },
+  {
+    "query": "natu natu mp3",
+    "expectedId": "mb-naatu-naatu",
+    "category": "typo"
+  },
+  {
+    "query": "natu natu lyrics",
+    "expectedId": "mb-naatu-naatu",
+    "category": "typo"
+  },
+  {
+    "query": "natu natu full",
+    "expectedId": "mb-naatu-naatu",
+    "category": "typo"
+  },
+  {
+    "query": "jimmiki kamal",
+    "expectedId": "mb-jimikki-kammal",
+    "category": "typo"
+  },
+  {
+    "query": "jimmiki kamal song",
+    "expectedId": "mb-jimikki-kammal",
+    "category": "typo"
+  },
+  {
+    "query": "jimmiki kamal mp3",
+    "expectedId": "mb-jimikki-kammal",
+    "category": "typo"
+  },
+  {
+    "query": "jimmiki kamal lyrics",
+    "expectedId": "mb-jimikki-kammal",
+    "category": "typo"
+  },
+  {
+    "query": "jimmiki kamal full",
+    "expectedId": "mb-jimikki-kammal",
+    "category": "typo"
+  },
+  {
+    "query": "iluminati",
+    "expectedId": "mb-illuminati",
+    "category": "typo"
+  },
+  {
+    "query": "iluminati song",
+    "expectedId": "mb-illuminati",
+    "category": "typo"
+  },
+  {
+    "query": "iluminati mp3",
+    "expectedId": "mb-illuminati",
+    "category": "typo"
+  },
+  {
+    "query": "iluminati lyrics",
+    "expectedId": "mb-illuminati",
+    "category": "typo"
+  },
+  {
+    "query": "iluminati full",
+    "expectedId": "mb-illuminati",
+    "category": "typo"
+  },
+  {
+    "query": "bohemian rapsody",
+    "expectedId": "mb-bohemian-rhapsody",
+    "category": "typo"
+  },
+  {
+    "query": "bohemian rapsody song",
+    "expectedId": "mb-bohemian-rhapsody",
+    "category": "typo"
+  },
+  {
+    "query": "bohemian rapsody mp3",
+    "expectedId": "mb-bohemian-rhapsody",
+    "category": "typo"
+  },
+  {
+    "query": "bohemian rapsody lyrics",
+    "expectedId": "mb-bohemian-rhapsody",
+    "category": "typo"
+  },
+  {
+    "query": "bohemian rapsody full",
+    "expectedId": "mb-bohemian-rhapsody",
+    "category": "typo"
+  },
+  {
+    "query": "despasito",
+    "expectedId": "mb-despacito",
+    "category": "typo"
+  },
+  {
+    "query": "despasito song",
+    "expectedId": "mb-despacito",
+    "category": "typo"
+  },
+  {
+    "query": "despasito mp3",
+    "expectedId": "mb-despacito",
+    "category": "typo"
+  },
+  {
+    "query": "despasito lyrics",
+    "expectedId": "mb-despacito",
+    "category": "typo"
+  },
+  {
+    "query": "despasito full",
+    "expectedId": "mb-despacito",
+    "category": "typo"
+  },
+  {
+    "query": "huberman labb",
+    "expectedId": "mb-pod-huberman",
+    "category": "typo"
+  },
+  {
+    "query": "huberman labb song",
+    "expectedId": "mb-pod-huberman",
+    "category": "typo"
+  },
+  {
+    "query": "huberman labb mp3",
+    "expectedId": "mb-pod-huberman",
+    "category": "typo"
+  },
+  {
+    "query": "huberman labb lyrics",
+    "expectedId": "mb-pod-huberman",
+    "category": "typo"
+  },
+  {
+    "query": "huberman labb full",
+    "expectedId": "mb-pod-huberman",
+    "category": "typo"
+  },
+  {
+    "query": "blinding",
+    "expectedId": "mb-blinding-lights",
+    "category": "partial"
+  },
+  {
+    "query": "blinding song",
+    "expectedId": "mb-blinding-lights",
+    "category": "partial"
+  },
+  {
+    "query": "blinding mp3",
+    "expectedId": "mb-blinding-lights",
+    "category": "partial"
+  },
+  {
+    "query": "blinding lyrics",
+    "expectedId": "mb-blinding-lights",
+    "category": "partial"
+  },
+  {
+    "query": "blinding full",
+    "expectedId": "mb-blinding-lights",
+    "category": "partial"
+  },
+  {
+    "query": "kolaveri",
+    "expectedId": "mb-why-this-kolaveri",
+    "category": "partial"
+  },
+  {
+    "query": "kolaveri song",
+    "expectedId": "mb-why-this-kolaveri",
+    "category": "partial"
+  },
+  {
+    "query": "kolaveri mp3",
+    "expectedId": "mb-why-this-kolaveri",
+    "category": "partial"
+  },
+  {
+    "query": "kolaveri lyrics",
+    "expectedId": "mb-why-this-kolaveri",
+    "category": "partial"
+  },
+  {
+    "query": "kolaveri full",
+    "expectedId": "mb-why-this-kolaveri",
+    "category": "partial"
+  },
+  {
+    "query": "thalaivar alappara",
+    "expectedId": "mb-hukum",
+    "category": "partial"
+  },
+  {
+    "query": "thalaivar alappara song",
+    "expectedId": "mb-hukum",
+    "category": "partial"
+  },
+  {
+    "query": "thalaivar alappara mp3",
+    "expectedId": "mb-hukum",
+    "category": "partial"
+  },
+  {
+    "query": "thalaivar alappara lyrics",
+    "expectedId": "mb-hukum",
+    "category": "partial"
+  },
+  {
+    "query": "thalaivar alappara full",
+    "expectedId": "mb-hukum",
+    "category": "partial"
+  },
+  {
+    "query": "hold your hand",
+    "expectedId": "mb-hold-your-hand",
+    "category": "partial"
+  },
+  {
+    "query": "hold your hand song",
+    "expectedId": "mb-hold-your-hand",
+    "category": "partial"
+  },
+  {
+    "query": "hold your hand mp3",
+    "expectedId": "mb-hold-your-hand",
+    "category": "partial"
+  },
+  {
+    "query": "hold your hand lyrics",
+    "expectedId": "mb-hold-your-hand",
+    "category": "partial"
+  },
+  {
+    "query": "hold your hand full",
+    "expectedId": "mb-hold-your-hand",
+    "category": "partial"
+  },
+  {
+    "query": "yoasobi idol",
+    "expectedId": "mb-idol-yoasobi",
+    "category": "partial"
+  },
+  {
+    "query": "yoasobi idol song",
+    "expectedId": "mb-idol-yoasobi",
+    "category": "partial"
+  },
+  {
+    "query": "yoasobi idol mp3",
+    "expectedId": "mb-idol-yoasobi",
+    "category": "partial"
+  },
+  {
+    "query": "yoasobi idol lyrics",
+    "expectedId": "mb-idol-yoasobi",
+    "category": "partial"
+  },
+  {
+    "query": "yoasobi idol full",
+    "expectedId": "mb-idol-yoasobi",
+    "category": "partial"
+  },
+  {
+    "query": "jay chou",
+    "expectedId": "mb-yuyake-cpop",
+    "category": "partial"
+  },
+  {
+    "query": "jay chou song",
+    "expectedId": "mb-yuyake-cpop",
+    "category": "partial"
+  },
+  {
+    "query": "jay chou mp3",
+    "expectedId": "mb-yuyake-cpop",
+    "category": "partial"
+  },
+  {
+    "query": "jay chou lyrics",
+    "expectedId": "mb-yuyake-cpop",
+    "category": "partial"
+  },
+  {
+    "query": "jay chou full",
+    "expectedId": "mb-yuyake-cpop",
+    "category": "partial"
+  },
+  {
+    "query": "amr diab",
+    "expectedId": "mb-tamally-maak",
+    "category": "partial"
+  },
+  {
+    "query": "amr diab song",
+    "expectedId": "mb-tamally-maak",
+    "category": "partial"
+  },
+  {
+    "query": "amr diab mp3",
+    "expectedId": "mb-tamally-maak",
+    "category": "partial"
+  },
+  {
+    "query": "amr diab lyrics",
+    "expectedId": "mb-tamally-maak",
+    "category": "partial"
+  },
+  {
+    "query": "amr diab full",
+    "expectedId": "mb-tamally-maak",
+    "category": "partial"
+  },
+  {
+    "query": "song that goes I want to hold your hand",
+    "expectedId": "mb-hold-your-hand",
+    "category": "lyric"
+  },
+  {
+    "query": "song that goes I want to hold your hand song",
+    "expectedId": "mb-hold-your-hand",
+    "category": "lyric"
+  },
+  {
+    "query": "song that goes I want to hold your hand mp3",
+    "expectedId": "mb-hold-your-hand",
+    "category": "lyric"
+  },
+  {
+    "query": "song that goes I want to hold your hand lyrics",
+    "expectedId": "mb-hold-your-hand",
+    "category": "lyric"
+  },
+  {
+    "query": "song that goes I want to hold your hand full",
+    "expectedId": "mb-hold-your-hand",
+    "category": "lyric"
+  },
+  {
+    "query": "maybe I'm blinded by the lights",
+    "expectedId": "mb-blinding-lights",
+    "category": "lyric"
+  },
+  {
+    "query": "maybe I'm blinded by the lights song",
+    "expectedId": "mb-blinding-lights",
+    "category": "lyric"
+  },
+  {
+    "query": "maybe I'm blinded by the lights mp3",
+    "expectedId": "mb-blinding-lights",
+    "category": "lyric"
+  },
+  {
+    "query": "maybe I'm blinded by the lights lyrics",
+    "expectedId": "mb-blinding-lights",
+    "category": "lyric"
+  },
+  {
+    "query": "maybe I'm blinded by the lights full",
+    "expectedId": "mb-blinding-lights",
+    "category": "lyric"
+  },
+  {
+    "query": "is this the real life is this just fantasy",
+    "expectedId": "mb-bohemian-rhapsody",
+    "category": "lyric"
+  },
+  {
+    "query": "is this the real life is this just fantasy song",
+    "expectedId": "mb-bohemian-rhapsody",
+    "category": "lyric"
+  },
+  {
+    "query": "is this the real life is this just fantasy mp3",
+    "expectedId": "mb-bohemian-rhapsody",
+    "category": "lyric"
+  },
+  {
+    "query": "is this the real life is this just fantasy lyrics",
+    "expectedId": "mb-bohemian-rhapsody",
+    "category": "lyric"
+  },
+  {
+    "query": "is this the real life is this just fantasy full",
+    "expectedId": "mb-bohemian-rhapsody",
+    "category": "lyric"
+  },
+  {
+    "query": "kyunki tum hi ho ab tum hi ho",
+    "expectedId": "mb-tum-hi-ho",
+    "category": "lyric"
+  },
+  {
+    "query": "kyunki tum hi ho ab tum hi ho song",
+    "expectedId": "mb-tum-hi-ho",
+    "category": "lyric"
+  },
+  {
+    "query": "kyunki tum hi ho ab tum hi ho mp3",
+    "expectedId": "mb-tum-hi-ho",
+    "category": "lyric"
+  },
+  {
+    "query": "kyunki tum hi ho ab tum hi ho lyrics",
+    "expectedId": "mb-tum-hi-ho",
+    "category": "lyric"
+  },
+  {
+    "query": "kyunki tum hi ho ab tum hi ho full",
+    "expectedId": "mb-tum-hi-ho",
+    "category": "lyric"
+  },
+  {
+    "query": "tera ishq hai piya",
+    "expectedId": "mb-kesariya",
+    "category": "lyric"
+  },
+  {
+    "query": "tera ishq hai piya song",
+    "expectedId": "mb-kesariya",
+    "category": "lyric"
+  },
+  {
+    "query": "tera ishq hai piya mp3",
+    "expectedId": "mb-kesariya",
+    "category": "lyric"
+  },
+  {
+    "query": "tera ishq hai piya lyrics",
+    "expectedId": "mb-kesariya",
+    "category": "lyric"
+  },
+  {
+    "query": "tera ishq hai piya full",
+    "expectedId": "mb-kesariya",
+    "category": "lyric"
+  },
+  {
+    "query": "soup song flop song",
+    "expectedId": "mb-why-this-kolaveri",
+    "category": "lyric"
+  },
+  {
+    "query": "soup song flop song song",
+    "expectedId": "mb-why-this-kolaveri",
+    "category": "lyric"
+  },
+  {
+    "query": "soup song flop song mp3",
+    "expectedId": "mb-why-this-kolaveri",
+    "category": "lyric"
+  },
+  {
+    "query": "soup song flop song lyrics",
+    "expectedId": "mb-why-this-kolaveri",
+    "category": "lyric"
+  },
+  {
+    "query": "soup song flop song full",
+    "expectedId": "mb-why-this-kolaveri",
+    "category": "lyric"
+  },
+  {
+    "query": "I'm in the stars tonight",
+    "expectedId": "mb-dynamite-bts",
+    "category": "lyric"
+  },
+  {
+    "query": "I'm in the stars tonight song",
+    "expectedId": "mb-dynamite-bts",
+    "category": "lyric"
+  },
+  {
+    "query": "I'm in the stars tonight mp3",
+    "expectedId": "mb-dynamite-bts",
+    "category": "lyric"
+  },
+  {
+    "query": "I'm in the stars tonight lyrics",
+    "expectedId": "mb-dynamite-bts",
+    "category": "lyric"
+  },
+  {
+    "query": "I'm in the stars tonight full",
+    "expectedId": "mb-dynamite-bts",
+    "category": "lyric"
+  },
+  {
+    "query": "quiero respirar tu cuello",
+    "expectedId": "mb-despacito",
+    "category": "lyric"
+  },
+  {
+    "query": "quiero respirar tu cuello song",
+    "expectedId": "mb-despacito",
+    "category": "lyric"
+  },
+  {
+    "query": "quiero respirar tu cuello mp3",
+    "expectedId": "mb-despacito",
+    "category": "lyric"
+  },
+  {
+    "query": "quiero respirar tu cuello lyrics",
+    "expectedId": "mb-despacito",
+    "category": "lyric"
+  },
+  {
+    "query": "quiero respirar tu cuello full",
+    "expectedId": "mb-despacito",
+    "category": "lyric"
+  },
+  {
+    "query": "காவாலா",
+    "expectedId": "mb-kaavaalaa",
+    "category": "indian-native"
+  },
+  {
+    "query": "காவாலா song",
+    "expectedId": "mb-kaavaalaa",
+    "category": "indian-native"
+  },
+  {
+    "query": "காவாலா mp3",
+    "expectedId": "mb-kaavaalaa",
+    "category": "indian-native"
+  },
+  {
+    "query": "காவாலா lyrics",
+    "expectedId": "mb-kaavaalaa",
+    "category": "indian-native"
+  },
+  {
+    "query": "காவாலா full",
+    "expectedId": "mb-kaavaalaa",
+    "category": "indian-native"
+  },
+  {
+    "query": "முன்பே வா",
+    "expectedId": "mb-munbe-vaa",
+    "category": "indian-native"
+  },
+  {
+    "query": "முன்பே வா song",
+    "expectedId": "mb-munbe-vaa",
+    "category": "indian-native"
+  },
+  {
+    "query": "முன்பே வா mp3",
+    "expectedId": "mb-munbe-vaa",
+    "category": "indian-native"
+  },
+  {
+    "query": "முன்பே வா lyrics",
+    "expectedId": "mb-munbe-vaa",
+    "category": "indian-native"
+  },
+  {
+    "query": "முன்பே வா full",
+    "expectedId": "mb-munbe-vaa",
+    "category": "indian-native"
+  },
+  {
+    "query": "तुम ही हो",
+    "expectedId": "mb-tum-hi-ho",
+    "category": "indian-native"
+  },
+  {
+    "query": "तुम ही हो song",
+    "expectedId": "mb-tum-hi-ho",
+    "category": "indian-native"
+  },
+  {
+    "query": "तुम ही हो mp3",
+    "expectedId": "mb-tum-hi-ho",
+    "category": "indian-native"
+  },
+  {
+    "query": "तुम ही हो lyrics",
+    "expectedId": "mb-tum-hi-ho",
+    "category": "indian-native"
+  },
+  {
+    "query": "तुम ही हो full",
+    "expectedId": "mb-tum-hi-ho",
+    "category": "indian-native"
+  },
+  {
+    "query": "నాటు నాటు",
+    "expectedId": "mb-naatu-naatu",
+    "category": "indian-native"
+  },
+  {
+    "query": "నాటు నాటు song",
+    "expectedId": "mb-naatu-naatu",
+    "category": "indian-native"
+  },
+  {
+    "query": "నాటు నాటు mp3",
+    "expectedId": "mb-naatu-naatu",
+    "category": "indian-native"
+  },
+  {
+    "query": "నాటు నాటు lyrics",
+    "expectedId": "mb-naatu-naatu",
+    "category": "indian-native"
+  },
+  {
+    "query": "నాటు నాటు full",
+    "expectedId": "mb-naatu-naatu",
+    "category": "indian-native"
+  },
+  {
+    "query": "ഇല്ലുമിനാറ്റി",
+    "expectedId": "mb-illuminati",
+    "category": "indian-native"
+  },
+  {
+    "query": "ഇല്ലുമിനാറ്റി song",
+    "expectedId": "mb-illuminati",
+    "category": "indian-native"
+  },
+  {
+    "query": "ഇല്ലുമിനാറ്റി mp3",
+    "expectedId": "mb-illuminati",
+    "category": "indian-native"
+  },
+  {
+    "query": "ഇല്ലുമിനാറ്റി lyrics",
+    "expectedId": "mb-illuminati",
+    "category": "indian-native"
+  },
+  {
+    "query": "ഇല്ലുമിനാറ്റി full",
+    "expectedId": "mb-illuminati",
+    "category": "indian-native"
+  },
+  {
+    "query": "that sad Tamil song from the movie with the train",
+    "expectedId": "mb-chaiyya-chaiyya",
+    "category": "vibe"
+  },
+  {
+    "query": "that sad Tamil song from the movie with the train song",
+    "expectedId": "mb-chaiyya-chaiyya",
+    "category": "vibe"
+  },
+  {
+    "query": "that sad Tamil song from the movie with the train mp3",
+    "expectedId": "mb-chaiyya-chaiyya",
+    "category": "vibe"
+  },
+  {
+    "query": "that sad Tamil song from the movie with the train lyrics",
+    "expectedId": "mb-chaiyya-chaiyya",
+    "category": "vibe"
+  },
+  {
+    "query": "that sad Tamil song from the movie with the train full",
+    "expectedId": "mb-chaiyya-chaiyya",
+    "category": "vibe"
+  },
+  {
+    "query": "dil se train song",
+    "expectedId": "mb-chaiyya-chaiyya",
+    "category": "vibe"
+  },
+  {
+    "query": "dil se train song song",
+    "expectedId": "mb-chaiyya-chaiyya",
+    "category": "vibe"
+  },
+  {
+    "query": "dil se train song mp3",
+    "expectedId": "mb-chaiyya-chaiyya",
+    "category": "vibe"
+  },
+  {
+    "query": "dil se train song lyrics",
+    "expectedId": "mb-chaiyya-chaiyya",
+    "category": "vibe"
+  },
+  {
+    "query": "dil se train song full",
+    "expectedId": "mb-chaiyya-chaiyya",
+    "category": "vibe"
+  },
+  {
+    "query": "upbeat gym songs by Anirudh",
+    "expectedId": "mb-hukum",
+    "category": "vibe"
+  },
+  {
+    "query": "upbeat gym songs by Anirudh song",
+    "expectedId": "mb-hukum",
+    "category": "vibe"
+  },
+  {
+    "query": "upbeat gym songs by Anirudh mp3",
+    "expectedId": "mb-hukum",
+    "category": "vibe"
+  },
+  {
+    "query": "upbeat gym songs by Anirudh lyrics",
+    "expectedId": "mb-hukum",
+    "category": "vibe"
+  },
+  {
+    "query": "upbeat gym songs by Anirudh full",
+    "expectedId": "mb-hukum",
+    "category": "vibe"
+  },
+  {
+    "query": "rrr dance song",
+    "expectedId": "mb-naatu-naatu",
+    "category": "vibe"
+  },
+  {
+    "query": "rrr dance song song",
+    "expectedId": "mb-naatu-naatu",
+    "category": "vibe"
+  },
+  {
+    "query": "rrr dance song mp3",
+    "expectedId": "mb-naatu-naatu",
+    "category": "vibe"
+  },
+  {
+    "query": "rrr dance song lyrics",
+    "expectedId": "mb-naatu-naatu",
+    "category": "vibe"
+  },
+  {
+    "query": "rrr dance song full",
+    "expectedId": "mb-naatu-naatu",
+    "category": "vibe"
+  },
+  {
+    "query": "aavesham song",
+    "expectedId": "mb-illuminati",
+    "category": "vibe"
+  },
+  {
+    "query": "aavesham song song",
+    "expectedId": "mb-illuminati",
+    "category": "vibe"
+  },
+  {
+    "query": "aavesham song mp3",
+    "expectedId": "mb-illuminati",
+    "category": "vibe"
+  },
+  {
+    "query": "aavesham song lyrics",
+    "expectedId": "mb-illuminati",
+    "category": "vibe"
+  },
+  {
+    "query": "aavesham song full",
+    "expectedId": "mb-illuminati",
+    "category": "vibe"
+  },
+  {
+    "query": "podcast about building habits",
+    "expectedId": "mb-pod-habits",
+    "category": "podcast"
+  },
+  {
+    "query": "podcast about building habits song",
+    "expectedId": "mb-pod-habits",
+    "category": "podcast"
+  },
+  {
+    "query": "podcast about building habits mp3",
+    "expectedId": "mb-pod-habits",
+    "category": "podcast"
+  },
+  {
+    "query": "podcast about building habits lyrics",
+    "expectedId": "mb-pod-habits",
+    "category": "podcast"
+  },
+  {
+    "query": "podcast about building habits full",
+    "expectedId": "mb-pod-habits",
+    "category": "podcast"
+  },
+  {
+    "query": "sleep science podcast",
+    "expectedId": "mb-pod-huberman",
+    "category": "podcast"
+  },
+  {
+    "query": "sleep science podcast song",
+    "expectedId": "mb-pod-huberman",
+    "category": "podcast"
+  },
+  {
+    "query": "sleep science podcast mp3",
+    "expectedId": "mb-pod-huberman",
+    "category": "podcast"
+  },
+  {
+    "query": "sleep science podcast lyrics",
+    "expectedId": "mb-pod-huberman",
+    "category": "podcast"
+  },
+  {
+    "query": "sleep science podcast full",
+    "expectedId": "mb-pod-huberman",
+    "category": "podcast"
+  },
+  {
+    "query": "ai podcast lex",
+    "expectedId": "mb-pod-lex",
+    "category": "podcast"
+  },
+  {
+    "query": "ai podcast lex song",
+    "expectedId": "mb-pod-lex",
+    "category": "podcast"
+  },
+  {
+    "query": "ai podcast lex mp3",
+    "expectedId": "mb-pod-lex",
+    "category": "podcast"
+  },
+  {
+    "query": "ai podcast lex lyrics",
+    "expectedId": "mb-pod-lex",
+    "category": "podcast"
+  },
+  {
+    "query": "ai podcast lex full",
+    "expectedId": "mb-pod-lex",
+    "category": "podcast"
+  },
+  {
+    "query": "indian entrepreneurship podcast",
+    "expectedId": "mb-pod-raj",
+    "category": "podcast"
+  },
+  {
+    "query": "indian entrepreneurship podcast song",
+    "expectedId": "mb-pod-raj",
+    "category": "podcast"
+  },
+  {
+    "query": "indian entrepreneurship podcast mp3",
+    "expectedId": "mb-pod-raj",
+    "category": "podcast"
+  },
+  {
+    "query": "indian entrepreneurship podcast lyrics",
+    "expectedId": "mb-pod-raj",
+    "category": "podcast"
+  },
+  {
+    "query": "indian entrepreneurship podcast full",
+    "expectedId": "mb-pod-raj",
+    "category": "podcast"
+  },
+  {
+    "query": "初音ミク",
+    "expectedId": "mb-freely-tomorrow-miku",
+    "category": "cjk"
+  },
+  {
+    "query": "初音ミク song",
+    "expectedId": "mb-freely-tomorrow-miku",
+    "category": "cjk"
+  },
+  {
+    "query": "初音ミク mp3",
+    "expectedId": "mb-freely-tomorrow-miku",
+    "category": "cjk"
+  },
+  {
+    "query": "初音ミク lyrics",
+    "expectedId": "mb-freely-tomorrow-miku",
+    "category": "cjk"
+  },
+  {
+    "query": "初音ミク full",
+    "expectedId": "mb-freely-tomorrow-miku",
+    "category": "cjk"
+  },
+  {
+    "query": "アイドル yoasobi",
+    "expectedId": "mb-idol-yoasobi",
+    "category": "cjk"
+  },
+  {
+    "query": "アイドル yoasobi song",
+    "expectedId": "mb-idol-yoasobi",
+    "category": "cjk"
+  },
+  {
+    "query": "アイドル yoasobi mp3",
+    "expectedId": "mb-idol-yoasobi",
+    "category": "cjk"
+  },
+  {
+    "query": "アイドル yoasobi lyrics",
+    "expectedId": "mb-idol-yoasobi",
+    "category": "cjk"
+  },
+  {
+    "query": "アイドル yoasobi full",
+    "expectedId": "mb-idol-yoasobi",
+    "category": "cjk"
+  },
+  {
+    "query": "oshi no ko opening",
+    "expectedId": "mb-idol-yoasobi",
+    "category": "cjk"
+  },
+  {
+    "query": "oshi no ko opening song",
+    "expectedId": "mb-idol-yoasobi",
+    "category": "cjk"
+  },
+  {
+    "query": "oshi no ko opening mp3",
+    "expectedId": "mb-idol-yoasobi",
+    "category": "cjk"
+  },
+  {
+    "query": "oshi no ko opening lyrics",
+    "expectedId": "mb-idol-yoasobi",
+    "category": "cjk"
+  },
+  {
+    "query": "oshi no ko opening full",
+    "expectedId": "mb-idol-yoasobi",
+    "category": "cjk"
+  },
+  {
+    "query": "qing hua ci",
+    "expectedId": "mb-yuyake-cpop",
+    "category": "cjk"
+  },
+  {
+    "query": "qing hua ci song",
+    "expectedId": "mb-yuyake-cpop",
+    "category": "cjk"
+  },
+  {
+    "query": "qing hua ci mp3",
+    "expectedId": "mb-yuyake-cpop",
+    "category": "cjk"
+  },
+  {
+    "query": "qing hua ci lyrics",
+    "expectedId": "mb-yuyake-cpop",
+    "category": "cjk"
+  },
+  {
+    "query": "qing hua ci full",
+    "expectedId": "mb-yuyake-cpop",
+    "category": "cjk"
+  },
+  {
+    "query": "青花瓷",
+    "expectedId": "mb-yuyake-cpop",
+    "category": "cjk"
+  },
+  {
+    "query": "青花瓷 song",
+    "expectedId": "mb-yuyake-cpop",
+    "category": "cjk"
+  },
+  {
+    "query": "青花瓷 mp3",
+    "expectedId": "mb-yuyake-cpop",
+    "category": "cjk"
+  },
+  {
+    "query": "青花瓷 lyrics",
+    "expectedId": "mb-yuyake-cpop",
+    "category": "cjk"
+  },
+  {
+    "query": "青花瓷 full",
+    "expectedId": "mb-yuyake-cpop",
+    "category": "cjk"
+  },
+  {
+    "query": "tamally maak",
+    "expectedId": "mb-tamally-maak",
+    "category": "arabic"
+  },
+  {
+    "query": "tamally maak song",
+    "expectedId": "mb-tamally-maak",
+    "category": "arabic"
+  },
+  {
+    "query": "tamally maak mp3",
+    "expectedId": "mb-tamally-maak",
+    "category": "arabic"
+  },
+  {
+    "query": "tamally maak lyrics",
+    "expectedId": "mb-tamally-maak",
+    "category": "arabic"
+  },
+  {
+    "query": "tamally maak full",
+    "expectedId": "mb-tamally-maak",
+    "category": "arabic"
+  },
+  {
+    "query": "تملي معاك",
+    "expectedId": "mb-tamally-maak",
+    "category": "arabic"
+  },
+  {
+    "query": "تملي معاك song",
+    "expectedId": "mb-tamally-maak",
+    "category": "arabic"
+  },
+  {
+    "query": "تملي معاك mp3",
+    "expectedId": "mb-tamally-maak",
+    "category": "arabic"
+  },
+  {
+    "query": "تملي معاك lyrics",
+    "expectedId": "mb-tamally-maak",
+    "category": "arabic"
+  },
+  {
+    "query": "تملي معاك full",
+    "expectedId": "mb-tamally-maak",
+    "category": "arabic"
+  }
+]
