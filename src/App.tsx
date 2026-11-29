@@ -1,0 +1,782 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Disc3,
+  Download,
+  Heart,
+  Library,
+  Palette,
+  Pause,
+  Play,
+  Repeat,
+  Search,
+  ShieldCheck,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+  Sparkles,
+  Trophy,
+  Volume2,
+  VolumeX,
+  Zap,
+} from 'lucide-react';
+import { audioEngine } from './audio/zeroDelayEngine';
+import { generateSynthWavBlob } from './audio/synthGenerator';
+import { DownloadsDashboard } from './components/DownloadsDashboard';
+import { HologramStage } from './components/HologramStage';
+import { LyricsPanel } from './components/LyricsPanel';
+import { WrapDashboard } from './components/WrapDashboard';
+import { BUILT_IN_TRACKS, VIBE_THEMES } from './data/builtInTracks';
+import { HologramMode, ListeningEvent, NavTab, Track, VibeThemeId } from './types';
+import {
+  deleteAudioBlob,
+  getAllListeningEvents,
+  getAllStoredTracks,
+  recordListeningEvent,
+  saveAudioBlob,
+  saveTrackMeta,
+} from './utils/indexedDb';
+import { formatTime, parseLrc } from './utils/lrcParser';
+import { getMonthKey, getYearKey, isFirstOfMonth, isNewYearsDay } from './utils/wrapAnalytics';
+
+export function App() {
+  const [tracks, setTracks] = useState<Track[]>(BUILT_IN_TRACKS);
+  const [currentTrackId, setCurrentTrackId] = useState<string>(BUILT_IN_TRACKS[0].id);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(BUILT_IN_TRACKS[0].duration);
+  const [volume, setVolume] = useState(0.85);
+  const [muted, setMuted] = useState(false);
+  const [shuffle, setShuffle] = useState(false);
+  const [repeat, setRepeat] = useState(false);
+
+  const [activeTab, setActiveTab] = useState<NavTab>('stage');
+  const [hologramMode, setHologramMode] = useState<HologramMode>('dancer');
+  const [vibeId, setVibeId] = useState<VibeThemeId>('cyberpunk');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [events, setEvents] = useState<ListeningEvent[]>([]);
+
+  const listenedAccRef = useRef(0);
+  const lastTickRef = useRef<number>(Date.now());
+
+  const theme = VIBE_THEMES[vibeId];
+  const isPrismCycle = vibeId === 'prism';
+
+  const currentTrack = useMemo(
+    () => tracks.find((t) => t.id === currentTrackId) || tracks[0],
+    [tracks, currentTrackId]
+  );
+
+  // Sync CSS RGB variables for global glow
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--rgb-primary', theme.primary);
+    root.style.setProperty('--rgb-secondary', theme.secondary);
+    root.style.setProperty('--rgb-accent', theme.accent);
+  }, [theme]);
+
+  // Load stored tracks & listening history from IndexedDB
+  useEffect(() => {
+    (async () => {
+      try {
+        const storedTracks = await getAllStoredTracks();
+        if (storedTracks.length > 0) {
+          const map = new Map<string, Track>();
+          for (const t of BUILT_IN_TRACKS) map.set(t.id, t);
+          for (const st of storedTracks) map.set(st.id, st);
+          setTracks(Array.from(map.values()));
+        }
+        const evs = await getAllListeningEvents();
+        setEvents(evs);
+      } catch {
+        // IndexedDB unavailable in private mode
+      }
+    })();
+  }, []);
+
+  // Prewarm current & next track for 0ms switching
+  useEffect(() => {
+    const idx = tracks.findIndex((t) => t.id === currentTrack.id);
+    const next = tracks[(idx + 1) % tracks.length];
+    void audioEngine.prewarmTrack(currentTrack);
+    if (next) void audioEngine.prewarmTrack(next);
+  }, [currentTrack, tracks]);
+
+  const flushListeningSeconds = useCallback(
+    async (track: Track, sec: number) => {
+      if (sec < 2) return;
+      const now = new Date();
+      const ev: Omit<ListeningEvent, 'id'> = {
+        trackId: track.id,
+        title: track.title,
+        artist: track.artist,
+        genre: track.genre,
+        seconds: Math.round(sec),
+        timestamp: now.getTime(),
+        hour: now.getHours(),
+        monthKey: getMonthKey(now),
+        yearKey: getYearKey(now),
+      };
+      try {
+        await recordListeningEvent(ev);
+        const all = await getAllListeningEvents();
+        setEvents(all);
+      } catch {
+        setEvents((prev) => [...prev, { ...ev, id: Date.now() }]);
+      }
+    },
+    []
+  );
+
+  const playTrack = useCallback(
+    async (track: Track) => {
+      if (listenedAccRef.current >= 2 && currentTrack) {
+        void flushListeningSeconds(currentTrack, listenedAccRef.current);
+        listenedAccRef.current = 0;
+      }
+      setCurrentTrackId(track.id);
+      setCurrentTime(0);
+      setDuration(track.duration);
+      try {
+        await audioEngine.playTrack(track);
+        audioEngine.setVolume(muted ? 0 : volume);
+        setIsPlaying(true);
+        lastTickRef.current = Date.now();
+      } catch (err) {
+        console.error('Playback error:', err);
+        setIsPlaying(false);
+      }
+    },
+    [currentTrack, flushListeningSeconds, muted, volume]
+  );
+
+  const handleNext = useCallback(() => {
+    if (tracks.length === 0) return;
+    if (shuffle && tracks.length > 1) {
+      const others = tracks.filter((t) => t.id !== currentTrack.id);
+      const pick = others[Math.floor(Math.random() * others.length)];
+      void playTrack(pick);
+      return;
+    }
+    const idx = tracks.findIndex((t) => t.id === currentTrack.id);
+    const next = tracks[(idx + 1) % tracks.length];
+    void playTrack(next);
+  }, [tracks, shuffle, currentTrack.id, playTrack]);
+
+  const handlePrev = useCallback(() => {
+    if (audioEngine.getCurrentTime() > 3) {
+      audioEngine.seek(0);
+      setCurrentTime(0);
+      return;
+    }
+    const idx = tracks.findIndex((t) => t.id === currentTrack.id);
+    const prev = tracks[(idx - 1 + tracks.length) % tracks.length];
+    void playTrack(prev);
+  }, [tracks, currentTrack.id, playTrack]);
+
+  const togglePlay = useCallback(async () => {
+    if (isPlaying) {
+      audioEngine.pause();
+      setIsPlaying(false);
+      if (listenedAccRef.current >= 2) {
+        void flushListeningSeconds(currentTrack, listenedAccRef.current);
+        listenedAccRef.current = 0;
+      }
+    } else {
+      const el = audioEngine.getElement();
+      if (!el.src) {
+        await playTrack(currentTrack);
+      } else {
+        await audioEngine.resume();
+        setIsPlaying(true);
+        lastTickRef.current = Date.now();
+      }
+    }
+  }, [isPlaying, currentTrack, playTrack, flushListeningSeconds]);
+
+  // Audio element event listeners + listening time accumulator
+  useEffect(() => {
+    const el = audioEngine.getElement();
+
+    const onTimeUpdate = () => {
+      setCurrentTime(el.currentTime || 0);
+      if (Number.isFinite(el.duration) && el.duration > 0) {
+        setDuration(el.duration);
+      }
+      if (!el.paused) {
+        const now = Date.now();
+        const delta = Math.min(2, (now - lastTickRef.current) / 1000);
+        lastTickRef.current = now;
+        listenedAccRef.current += delta;
+        if (listenedAccRef.current >= 10) {
+          const toFlush = listenedAccRef.current;
+          listenedAccRef.current = 0;
+          void flushListeningSeconds(currentTrack, toFlush);
+        }
+      }
+    };
+
+    const onEnded = () => {
+      if (repeat) {
+        audioEngine.seek(0);
+        void audioEngine.resume();
+      } else {
+        handleNext();
+      }
+    };
+
+    el.addEventListener('timeupdate', onTimeUpdate);
+    el.addEventListener('ended', onEnded);
+    return () => {
+      el.removeEventListener('timeupdate', onTimeUpdate);
+      el.removeEventListener('ended', onEnded);
+    };
+  }, [currentTrack, repeat, handleNext, flushListeningSeconds]);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        void togglePlay();
+      } else if (e.code === 'ArrowRight') {
+        audioEngine.seek(audioEngine.getCurrentTime() + 5);
+      } else if (e.code === 'ArrowLeft') {
+        audioEngine.seek(audioEngine.getCurrentTime() - 5);
+      } else if (e.key.toLowerCase() === 'm') {
+        setMuted((m) => {
+          audioEngine.setVolume(!m ? 0 : volume);
+          return !m;
+        });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [togglePlay, volume]);
+
+  const handleToggleDownload = async (track: Track) => {
+    if (track.downloaded) {
+      await deleteAudioBlob(track.id);
+      const updated: Track = { ...track, downloaded: false };
+      await saveTrackMeta(updated);
+      setTracks((prev) => prev.map((t) => (t.id === track.id ? updated : t)));
+    } else {
+      let blob: Blob | null = null;
+      if (track.sourceType === 'synth' && track.synthPreset) {
+        blob = generateSynthWavBlob(track.synthPreset, track.duration);
+      } else if (track.audioUrl) {
+        try {
+          const res = await fetch(track.audioUrl);
+          blob = await res.blob();
+        } catch {
+          blob = null;
+        }
+      }
+      if (blob) {
+        await saveAudioBlob(track.id, blob);
+      }
+      const updated: Track = {
+        ...track,
+        downloaded: true,
+        sizeBytes: blob ? blob.size : track.sizeBytes,
+      };
+      await saveTrackMeta(updated);
+      setTracks((prev) => prev.map((t) => (t.id === track.id ? updated : t)));
+    }
+  };
+
+  const handleDownloadAll = async () => {
+    for (const t of tracks) {
+      if (!t.downloaded) {
+        await handleToggleDownload(t);
+      }
+    }
+  };
+
+  const handleImportFiles = async (files: FileList) => {
+    const newTracks: Track[] = [];
+    for (const file of Array.from(files)) {
+      const id = `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      await saveAudioBlob(id, file);
+      const objUrl = URL.createObjectURL(file);
+
+      const audioDuration = await new Promise<number>((resolve) => {
+        const tmp = new Audio(objUrl);
+        tmp.onloadedmetadata = () => resolve(Number.isFinite(tmp.duration) ? Math.round(tmp.duration) : 180);
+        tmp.onerror = () => resolve(180);
+      });
+
+      const cleanTitle = file.name.replace(/\.[^/.]+$/, '');
+      const t: Track = {
+        id,
+        title: cleanTitle,
+        artist: 'Local Import',
+        album: 'Offline Vault',
+        genre: 'Imported',
+        duration: audioDuration,
+        bpm: 120,
+        coverGradient: 'from-cyan-500 via-blue-600 to-purple-700',
+        coverEmoji: '💿',
+        sourceType: 'local',
+        audioUrl: objUrl,
+        lyricsRaw: '',
+        lyrics: [],
+        downloaded: true,
+        sizeBytes: file.size,
+        addedAt: Date.now(),
+        liked: false,
+      };
+      await saveTrackMeta(t);
+      newTracks.push(t);
+    }
+    if (newTracks.length > 0) {
+      setTracks((prev) => [...newTracks, ...prev]);
+      void playTrack(newTracks[0]);
+    }
+  };
+
+  const handleAddStreamUrl = async (url: string, title: string, artist: string) => {
+    const t: Track = {
+      id: `url-${Date.now()}`,
+      title,
+      artist,
+      album: 'Ad-Free Stream',
+      genre: 'Stream',
+      duration: 180,
+      bpm: 120,
+      coverGradient: 'from-fuchsia-500 via-purple-600 to-indigo-700',
+      coverEmoji: '🌐',
+      sourceType: 'url',
+      audioUrl: url,
+      lyricsRaw: '',
+      lyrics: [],
+      downloaded: false,
+      sizeBytes: 0,
+      addedAt: Date.now(),
+    };
+    await saveTrackMeta(t);
+    setTracks((prev) => [t, ...prev]);
+  };
+
+  const handleUpdateLyrics = async (rawLrc: string) => {
+    const parsed = parseLrc(rawLrc);
+    const updated: Track = { ...currentTrack, lyricsRaw: rawLrc, lyrics: parsed };
+    await saveTrackMeta(updated);
+    setTracks((prev) => prev.map((t) => (t.id === currentTrack.id ? updated : t)));
+  };
+
+  const handleToggleLike = async (track: Track) => {
+    const updated: Track = { ...track, liked: !track.liked };
+    await saveTrackMeta(updated);
+    setTracks((prev) => prev.map((t) => (t.id === track.id ? updated : t)));
+  };
+
+  const handleSeedDemoHistory = async () => {
+    const now = new Date();
+    const samples = [
+      { track: tracks[0], secs: 420, hour: 22 },
+      { track: tracks[1], secs: 360, hour: 23 },
+      { track: tracks[3] || tracks[0], secs: 240, hour: 19 },
+      { track: tracks[5] || tracks[0], secs: 180, hour: 21 },
+    ];
+    for (const s of samples) {
+      await recordListeningEvent({
+        trackId: s.track.id,
+        title: s.track.title,
+        artist: s.track.artist,
+        genre: s.track.genre,
+        seconds: s.secs,
+        timestamp: now.getTime(),
+        hour: s.hour,
+        monthKey: getMonthKey(now),
+        yearKey: getYearKey(now),
+      });
+    }
+    const all = await getAllListeningEvents();
+    setEvents(all);
+  };
+
+  const filteredTracks = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return tracks;
+    return tracks.filter(
+      (t) =>
+        t.title.toLowerCase().includes(q) ||
+        t.artist.toLowerCase().includes(q) ||
+        t.genre.toLowerCase().includes(q)
+    );
+  }, [tracks, searchQuery]);
+
+  const showWrapBadge = isFirstOfMonth() || isNewYearsDay();
+
+  return (
+    <div className="h-screen w-screen flex flex-col bg-[#06060b] text-white overflow-hidden relative">
+      {/* Subtle Ambient RGB Glow Backdrop */}
+      <div
+        className="pointer-events-none fixed inset-0 opacity-25 blur-3xl transition-colors duration-700"
+        style={{
+          background: `radial-gradient(circle at 18% 20%, ${theme.primary}44, transparent 45%), radial-gradient(circle at 82% 75%, ${theme.secondary}44, transparent 45%)`,
+        }}
+      />
+
+      {/* Top Header */}
+      <header className="relative z-10 h-16 px-4 md:px-6 border-b border-white/10 flex items-center justify-between gap-4 bg-[#070811]/80 backdrop-blur-xl shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl rgb-border-animated p-[2px]">
+            <div className="w-full h-full bg-[#080912] rounded-[10px] flex items-center justify-center">
+              <Disc3 className={`w-5 h-5 ${isPlaying ? 'animate-spin' : ''}`} style={{ color: theme.primary }} />
+            </div>
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-base md:text-lg font-black tracking-tight">LORA X</h1>
+              <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                <ShieldCheck className="w-3 h-3" /> Zero Ads
+              </span>
+            </div>
+            <p className="text-[11px] text-white/50 hidden sm:block">
+              Spotify × YouTube Music • Hologram RGB Engine
+            </p>
+          </div>
+        </div>
+
+        {/* Navigation Pills */}
+        <nav className="flex items-center gap-1.5 bg-white/5 p-1 rounded-xl border border-white/10">
+          {(
+            [
+              { id: 'stage', label: 'Hologram', icon: Sparkles },
+              { id: 'library', label: 'Library', icon: Library },
+              { id: 'downloads', label: 'Downloads', icon: Download },
+              { id: 'wrap', label: 'Wrap', icon: Trophy },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  active ? 'text-black shadow-lg' : 'text-white/70 hover:text-white hover:bg-white/5'
+                }`}
+                style={active ? { backgroundColor: theme.primary } : undefined}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">{item.label}</span>
+                {item.id === 'wrap' && showWrapBadge && (
+                  <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* RGB Theme Selector */}
+        <div className="flex items-center gap-2">
+          <Palette className="w-4 h-4 text-white/60 hidden sm:block" />
+          <select
+            value={vibeId}
+            onChange={(e) => setVibeId(e.target.value as VibeThemeId)}
+            className="bg-white/5 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none cursor-pointer"
+          >
+            {Object.values(VIBE_THEMES).map((v) => (
+              <option key={v.id} value={v.id} className="bg-[#0b0c16] text-white">
+                {v.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </header>
+
+      {/* Main Content Area */}
+      <main className="relative z-10 flex-1 overflow-y-auto p-4 md:p-6">
+        {activeTab === 'stage' && (
+          <div className="max-w-7xl mx-auto h-full flex flex-col gap-4">
+            {/* Hologram Mode Switcher */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-semibold uppercase tracking-wider text-white/50">
+                  Hologram Mode:
+                </span>
+                {(
+                  [
+                    { id: 'dancer', label: 'Hologram Dancer' },
+                    { id: 'wireframe', label: 'Cyber Core' },
+                    { id: 'astral', label: 'Astral Spirit' },
+                    { id: 'laser', label: 'Laser EQ' },
+                  ] as const
+                ).map((m) => (
+                  <button
+                    key={m.id}
+                    onClick={() => setHologramMode(m.id)}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold border transition cursor-pointer ${
+                      hologramMode === m.id
+                        ? 'text-black border-transparent'
+                        : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10'
+                    }`}
+                    style={hologramMode === m.id ? { backgroundColor: theme.secondary } : undefined}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2 text-xs text-white/60">
+                <Zap className="w-3.5 h-3.5" style={{ color: theme.primary }} />
+                <span>Space: Play/Pause • ←/→: Seek 5s</span>
+              </div>
+            </div>
+
+            {/* Split View: Hologram Dancer + Synced Lyrics */}
+            <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[420px]">
+              <div className="lg:col-span-7 h-full">
+                <HologramStage
+                  isPlaying={isPlaying}
+                  bpm={currentTrack.bpm}
+                  mode={hologramMode}
+                  theme={theme}
+                  isPrismCycle={isPrismCycle}
+                  trackTitle={currentTrack.title}
+                  artist={currentTrack.artist}
+                />
+              </div>
+              <div className="lg:col-span-5 h-full">
+                <LyricsPanel
+                  lyrics={currentTrack.lyrics}
+                  lyricsRaw={currentTrack.lyricsRaw}
+                  currentTime={currentTime}
+                  theme={theme}
+                  onSeek={(t) => {
+                    audioEngine.seek(t);
+                    setCurrentTime(t);
+                  }}
+                  onUpdateLyrics={handleUpdateLyrics}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'library' && (
+          <div className="max-w-5xl mx-auto space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-2xl font-black text-white">Your Instant Library</h2>
+                <p className="text-xs text-white/55">
+                  Zero-delay playback • Click any track to project on the Hologram Stage
+                </p>
+              </div>
+              <div className="relative w-full sm:w-72">
+                <Search className="w-4 h-4 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search songs, artists, genres..."
+                  className="w-full bg-white/5 border border-white/15 rounded-xl pl-9 pr-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {filteredTracks.map((track) => {
+                const active = track.id === currentTrack.id;
+                return (
+                  <div
+                    key={track.id}
+                    onClick={() => void playTrack(track)}
+                    className={`glass-panel rounded-2xl p-3.5 flex items-center justify-between gap-3 cursor-pointer transition hover:bg-white/10 ${
+                      active ? 'ring-1 ring-cyan-400/60 bg-white/10' : ''
+                    }`}
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div
+                        className={`w-12 h-12 rounded-xl bg-gradient-to-br ${track.coverGradient} flex items-center justify-center text-xl shrink-0 shadow-lg`}
+                      >
+                        {active && isPlaying ? (
+                          <Pause className="w-5 h-5 text-white fill-white" />
+                        ) : (
+                          track.coverEmoji
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-white truncate">{track.title}</p>
+                        <p className="text-xs text-white/60 truncate">
+                          {track.artist} • {track.genre} • {track.bpm} BPM
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        onClick={() => void handleToggleLike(track)}
+                        className="p-2 rounded-lg hover:bg-white/10 transition cursor-pointer"
+                        title="Like"
+                      >
+                        <Heart
+                          className={`w-4 h-4 ${
+                            track.liked ? 'fill-rose-500 text-rose-500' : 'text-white/40'
+                          }`}
+                        />
+                      </button>
+                      <span className="text-xs font-mono text-white/45 w-10 text-right">
+                        {formatTime(track.duration)}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'downloads' && (
+          <div className="max-w-5xl mx-auto">
+            <DownloadsDashboard
+              tracks={tracks}
+              currentTrackId={currentTrack.id}
+              theme={theme}
+              onPlayTrack={(t) => void playTrack(t)}
+              onToggleDownload={handleToggleDownload}
+              onDownloadAll={handleDownloadAll}
+              onImportFiles={handleImportFiles}
+              onAddStreamUrl={handleAddStreamUrl}
+            />
+          </div>
+        )}
+
+        {activeTab === 'wrap' && (
+          <div className="max-w-5xl mx-auto">
+            <WrapDashboard
+              events={events}
+              theme={theme}
+              onSeedDemoHistory={handleSeedDemoHistory}
+            />
+          </div>
+        )}
+      </main>
+
+      {/* Bottom Persistent RGB Player Bar */}
+      <footer className="relative z-20 h-20 px-4 md:px-6 border-t border-white/10 bg-[#070811]/95 backdrop-blur-xl flex items-center justify-between gap-4 shrink-0">
+        {/* Track Info */}
+        <div className="flex items-center gap-3 min-w-0 w-1/4">
+          <div
+            className={`w-12 h-12 rounded-xl bg-gradient-to-br ${currentTrack.coverGradient} flex items-center justify-center text-xl shrink-0 shadow-lg`}
+          >
+            {currentTrack.coverEmoji}
+          </div>
+          <div className="min-w-0 hidden sm:block">
+            <p className="text-sm font-bold text-white truncate">{currentTrack.title}</p>
+            <p className="text-xs text-white/55 truncate">{currentTrack.artist}</p>
+          </div>
+        </div>
+
+        {/* Center Controls + Seek Bar */}
+        <div className="flex-1 max-w-xl flex flex-col items-center gap-1.5">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => setShuffle((s) => !s)}
+              className={`p-1.5 rounded-lg transition cursor-pointer ${
+                shuffle ? 'text-cyan-400' : 'text-white/45 hover:text-white'
+              }`}
+              title="Shuffle"
+            >
+              <Shuffle className="w-4 h-4" />
+            </button>
+            <button
+              onClick={handlePrev}
+              className="p-1.5 text-white/80 hover:text-white transition cursor-pointer"
+              title="Previous"
+            >
+              <SkipBack className="w-5 h-5 fill-current" />
+            </button>
+            <button
+              onClick={() => void togglePlay()}
+              className="w-10 h-10 rounded-full flex items-center justify-center text-black shadow-lg transition hover:scale-105 cursor-pointer"
+              style={{
+                background: `linear-gradient(135deg, ${theme.primary}, ${theme.secondary})`,
+                boxShadow: `0 0 22px ${theme.glow}`,
+              }}
+              title={isPlaying ? 'Pause' : 'Play'}
+            >
+              {isPlaying ? (
+                <Pause className="w-5 h-5 fill-black" />
+              ) : (
+                <Play className="w-5 h-5 fill-black ml-0.5" />
+              )}
+            </button>
+            <button
+              onClick={handleNext}
+              className="p-1.5 text-white/80 hover:text-white transition cursor-pointer"
+              title="Next"
+            >
+              <SkipForward className="w-5 h-5 fill-current" />
+            </button>
+            <button
+              onClick={() => setRepeat((r) => !r)}
+              className={`p-1.5 rounded-lg transition cursor-pointer ${
+                repeat ? 'text-cyan-400' : 'text-white/45 hover:text-white'
+              }`}
+              title="Repeat"
+            >
+              <Repeat className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="w-full flex items-center gap-2.5">
+            <span className="text-[11px] font-mono text-white/50 w-9 text-right">
+              {formatTime(currentTime)}
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={duration || 1}
+              step={0.1}
+              value={Math.min(currentTime, duration || 1)}
+              onChange={(e) => {
+                const val = parseFloat(e.target.value);
+                audioEngine.seek(val);
+                setCurrentTime(val);
+              }}
+              className="flex-1 h-1.5 rounded-full appearance-none bg-white/15 cursor-pointer accent-cyan-400"
+            />
+            <span className="text-[11px] font-mono text-white/50 w-9">
+              {formatTime(duration)}
+            </span>
+          </div>
+        </div>
+
+        {/* Volume */}
+        <div className="hidden md:flex items-center justify-end gap-2 w-1/4">
+          <button
+            onClick={() => {
+              const nextMuted = !muted;
+              setMuted(nextMuted);
+              audioEngine.setVolume(nextMuted ? 0 : volume);
+            }}
+            className="p-1.5 text-white/70 hover:text-white cursor-pointer"
+          >
+            {muted || volume === 0 ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+          </button>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={muted ? 0 : volume}
+            onChange={(e) => {
+              const v = parseFloat(e.target.value);
+              setVolume(v);
+              setMuted(v === 0);
+              audioEngine.setVolume(v);
+            }}
+            className="w-24 h-1.5 rounded-full appearance-none bg-white/15 cursor-pointer accent-cyan-400"
+          />
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+export default App;
