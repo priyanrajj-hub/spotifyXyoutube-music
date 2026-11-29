@@ -133,21 +133,111 @@ export async function fetchMarketNewReleases(regionId = 'global'): Promise<Track
   return results;
 }
 
+const SLOP_PATTERNS = [
+  'kidz bop',
+  'rockabye baby',
+  'tribute',
+  'karaoke',
+  'piano version',
+  'lullaby',
+  'music box',
+  'sped up',
+  'slowed',
+  'nightcore',
+  '8d audio',
+  'type beat',
+  'ringtone',
+  'backing track',
+  'made famous by',
+  'originally performed by',
+  'soundalike',
+  'cover',
+  'country version',
+  'acoustic version',
+];
+
+function cleanBaseTitle(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(/\(.*?\)|\[.*?\]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function primaryArtistKey(artist: string): string {
+  return artist
+    .toLowerCase()
+    .split(/[,&]|feat\.|ft\./)[0]
+    .replace(/[^\w\s]/g, '')
+    .trim();
+}
+
+function cleanAndRankTracks(tracks: Track[], query: string): Track[] {
+  const qLow = query.toLowerCase().trim();
+  const userAskedForSlop = SLOP_PATTERNS.some((p) => qLow.includes(p));
+  const userAskedForRemix = qLow.includes('remix') || qLow.includes('live');
+
+  // 1. Filter out obvious AI slop / Kidz Bop / Karaoke / Tribute clones unless requested
+  const filtered = tracks.filter((t) => {
+    if (userAskedForSlop) return true;
+    const hay = `${t.title} ${t.artist} ${t.album} ${t.genre}`.toLowerCase();
+    return !SLOP_PATTERNS.some((p) => hay.includes(p));
+  });
+
+  // 2. Score each track so original studio versions rank at the very top
+  const scored = filtered.map((t) => {
+    const baseTitle = cleanBaseTitle(t.title);
+    const fullTitle = t.title.toLowerCase();
+    const artistLow = t.artist.toLowerCase();
+    let score = 0;
+
+    if (baseTitle === qLow || fullTitle === qLow) score += 60;
+    else if (baseTitle.startsWith(qLow)) score += 35;
+    else if (fullTitle.includes(qLow)) score += 20;
+
+    if (artistLow.includes(qLow)) score += 25;
+
+    const isVariant = /\b(remix|live|acoustic|instrumental|edit|version)\b/i.test(t.title);
+    if (!isVariant && !userAskedForRemix) score += 30;
+
+    // Prefer official iTunes/catalog studio masters over random user uploads when searching commercial songs
+    if (t.id.startsWith('itunes-')) score += 15;
+    if (t.artworkUrl) score += 5;
+
+    return { track: t, score };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+
+  // 3. Deduplicate same canonical song + primary artist (no 5 copies of Blinding Lights!)
+  const deduped: Track[] = [];
+  const seenCanonical = new Set<string>();
+  for (const { track } of scored) {
+    const key = `${cleanBaseTitle(track.title)}::${primaryArtistKey(track.artist)}`;
+    if (seenCanonical.has(key)) continue;
+    seenCanonical.add(key);
+    deduped.push(track);
+  }
+
+  return deduped;
+}
+
 /**
- * Universal search across all languages & artists (Audius full streams + iTunes Global).
+ * Universal search across all languages & artists (iTunes Global + Audius),
+ * filtered to remove AI slop / tribute / karaoke clones and deduplicated.
  */
 export async function searchGlobalMusic(query: string, country = 'US'): Promise<Track[]> {
   const q = query.trim();
   if (!q) return [];
-  const results: Track[] = [];
-  const seen = new Set<string>();
+  const rawResults: Track[] = [];
+  const seenIds = new Set<string>();
 
   const [audiusRes, itunesUsRes, itunesInRes] = await Promise.allSettled([
-    fetch(`${AUDIUS_HOST}/v1/tracks/search?query=${encodeURIComponent(q)}&limit=10`).then((r) =>
+    fetch(`${AUDIUS_HOST}/v1/tracks/search?query=${encodeURIComponent(q)}&limit=8`).then((r) =>
       r.json()
     ),
     fetch(
-      `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=${country}&media=music&entity=song&limit=18`
+      `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=${country}&media=music&entity=song&limit=20`
     ).then((r) => r.json()),
     country !== 'IN'
       ? fetch(
@@ -157,9 +247,9 @@ export async function searchGlobalMusic(query: string, country = 'US'): Promise<
   ]);
 
   const pushUnique = (t: Track | null) => {
-    if (!t || seen.has(t.id)) return;
-    seen.add(t.id);
-    results.push(t);
+    if (!t || seenIds.has(t.id)) return;
+    seenIds.add(t.id);
+    rawResults.push(t);
   };
 
   if (itunesUsRes.status === 'fulfilled' && Array.isArray(itunesUsRes.value?.results)) {
@@ -180,7 +270,7 @@ export async function searchGlobalMusic(query: string, country = 'US'): Promise<
     }
   }
 
-  return results;
+  return cleanAndRankTracks(rawResults, q);
 }
 
 /**
