@@ -297,7 +297,7 @@ export function App() {
           lastTickRef.current = Date.now();
           const badge = computePlaybackBadge(track, 'audio');
           if (badge === 'PREVIEW 30s') {
-            setPlayerNotice('Playing 30s Preview (start backend on :8000 for full YouTube player)');
+            setPlayerNotice('Playing 30s Preview • Full song stream resolving...');
           }
         } catch (err) {
           console.error('Playback error:', err);

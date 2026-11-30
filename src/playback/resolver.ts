@@ -92,10 +92,20 @@ export async function resolvePlaybackSources(track: Track): Promise<ResolvedSour
     let videoId = cached;
 
     if (!videoId) {
+      const q = encodeURIComponent(`${track.title} ${track.artist}`);
+      const isLocal =
+        typeof window !== 'undefined' &&
+        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+      const primaryApiBase =
+        import.meta.env.VITE_API_BASE_URL || (isLocal ? 'http://localhost:8000' : '');
+
+      // 1. Primary resolver (FastAPI backend or Vercel serverless /api/youtube/resolve)
       try {
-        const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
         const resp = await fetch(
-          `${apiBase}/api/youtube/resolve?title=${encodeURIComponent(track.title)}&artist=${encodeURIComponent(track.artist)}&expected_sec=${track.duration}`
+          `${primaryApiBase}/api/youtube/resolve?title=${encodeURIComponent(track.title)}&artist=${encodeURIComponent(
+            track.artist
+          )}&expected_sec=${track.duration}`,
+          { signal: AbortSignal.timeout(6000) }
         );
         if (resp.ok) {
           const data = await resp.json();
@@ -105,7 +115,47 @@ export async function resolvePlaybackSources(track: Track): Promise<ResolvedSour
           }
         }
       } catch {
-        // Backend offline or quota error — fall through gracefully
+        // Fall through to next resolver tier
+      }
+
+      // 2. Cloud Fallback resolver (if local backend wasn't running)
+      if (!videoId && isLocal) {
+        try {
+          const cloudResp = await fetch(
+            `https://aizen-player.vercel.app/api/youtube/resolve?title=${encodeURIComponent(
+              track.title
+            )}&artist=${encodeURIComponent(track.artist)}&expected_sec=${track.duration}`,
+            { signal: AbortSignal.timeout(6000) }
+          );
+          if (cloudResp.ok) {
+            const cData = await cloudResp.json();
+            if (cData?.videoId) {
+              videoId = cData.videoId;
+              saveYtCache(cacheKey, videoId);
+            }
+          }
+        } catch {
+          // Fall through
+        }
+      }
+
+      // 3. Public Invidious mirror fallback
+      if (!videoId) {
+        try {
+          const invResp = await fetch(
+            `https://yt.chocolatemoo53.com/api/v1/search?q=${q}&type=video`,
+            { signal: AbortSignal.timeout(4000) }
+          );
+          if (invResp.ok) {
+            const items = await invResp.json();
+            if (Array.isArray(items) && items.length > 0 && items[0].videoId) {
+              videoId = items[0].videoId;
+              saveYtCache(cacheKey, videoId);
+            }
+          }
+        } catch {
+          // Fall through
+        }
       }
     }
 
