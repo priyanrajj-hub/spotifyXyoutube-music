@@ -25,7 +25,7 @@ export default async function handler(req: any, res: any) {
   }
 
   const q = `${title} ${artist} official audio`.trim();
-  const ytKey = process.env.YOUTUBE_API_KEY || '';
+  const ytKey = (typeof process !== 'undefined' && process.env?.YOUTUBE_API_KEY) || '';
 
   // 1. YouTube Data API v3 if API key is configured in Vercel environment
   if (ytKey) {
