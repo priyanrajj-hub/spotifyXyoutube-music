@@ -50,6 +50,7 @@ class YouTubeEmbedBridge {
     if (visible) {
       el.style.opacity = '1';
       el.style.pointerEvents = 'auto';
+      el.style.position = 'fixed';
       el.style.width = '360px';
       el.style.height = '200px';
       el.style.bottom = '96px';
@@ -60,8 +61,11 @@ class YouTubeEmbedBridge {
     } else {
       el.style.opacity = '0.01';
       el.style.pointerEvents = 'none';
-      el.style.width = '200px';
-      el.style.height = '112px';
+      el.style.position = 'fixed';
+      el.style.bottom = '-9999px';
+      el.style.right = '-9999px';
+      el.style.width = '1px';
+      el.style.height = '1px';
       el.style.border = 'none';
       el.style.boxShadow = 'none';
     }
@@ -78,10 +82,10 @@ class YouTubeEmbedBridge {
           el = document.createElement('div');
           el.id = 'aizen-yt-embed-host';
           el.style.position = 'fixed';
-          el.style.bottom = '88px';
-          el.style.right = '16px';
-          el.style.width = '200px';
-          el.style.height = '112px';
+          el.style.bottom = '-9999px';
+          el.style.right = '-9999px';
+          el.style.width = '1px';
+          el.style.height = '1px';
           el.style.zIndex = '40';
           el.style.borderRadius = '12px';
           el.style.overflow = 'hidden';

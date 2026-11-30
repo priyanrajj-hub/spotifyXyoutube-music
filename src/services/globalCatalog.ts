@@ -352,6 +352,28 @@ export async function fetchMarketNewReleases(regionId = 'global'): Promise<Track
         }
       }
     }
+
+    // If region storefront (like KR or JP) returned 0 results due to local licensing, fallback to global US catalog
+    if (results.length === 0) {
+      const usPromises = region.curatedSoundtracks.map((soundtrack) =>
+        fetch(
+          `https://itunes.apple.com/search?term=${encodeURIComponent(
+            soundtrack
+          )}&country=US&media=music&entity=song&limit=1`
+        )
+          .then((r) => r.json())
+          .catch(() => null)
+      );
+      const usSettled = await Promise.allSettled(usPromises);
+      for (const res of usSettled) {
+        if (res.status === 'fulfilled' && Array.isArray(res.value?.results)) {
+          for (const item of res.value.results as ItunesSong[]) {
+            const mapped = mapItunesSong(item, region.label);
+            if (mapped) results.push(mapped);
+          }
+        }
+      }
+    }
   }
 
   // 2. Official Real-Time Country Top Songs RSS -> batch lookup
