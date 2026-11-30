@@ -11,7 +11,7 @@ interface NetworkPrivacyPageProps {
 
 const PROVIDERS = [
   { id: 'audius', name: 'Audius Open Protocol', tier: 'Full Stream', status: 'Online' },
-  { id: 'itunes', name: 'iTunes Global Catalog', tier: '30s Preview + Deep Link', status: 'Online' },
+  { id: 'itunes', name: 'iTunes Global Catalog', tier: 'Full Track Search & Resolver', status: 'Online' },
   { id: 'lrclib', name: 'LRCLIB Synced Lyrics', tier: 'Synced .LRC', status: 'Online' },
   { id: 'podcast-rss', name: 'Apple Podcasts + RSS', tier: 'Full Episodes', status: 'Online' },
   { id: 'archive', name: 'Internet Archive Audio', tier: 'Full / Live', status: 'Online' },

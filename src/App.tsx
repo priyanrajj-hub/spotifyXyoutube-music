@@ -1684,7 +1684,7 @@ export function App() {
               setTimeout(() => setSnipToast(null), 3500);
             }}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-[11px] font-semibold text-cyan-300 cursor-pointer"
-            title="Snip last 30s"
+            title="Snip Highlight Clip"
           >
             <Scissors className="w-3 h-3" />
             <span className="hidden xl:inline">Snip</span>

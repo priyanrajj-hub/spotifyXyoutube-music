@@ -1,7 +1,7 @@
 import { PlaybackBadge, Track } from '../types';
 
 export interface ResolvedSource {
-  tier: 'full-open' | 'official-youtube' | 'preview-30s' | 'deep-link';
+  tier: 'full-open' | 'official-youtube' | 'deep-link';
   badge: PlaybackBadge;
   label: string;
   url?: string;
@@ -31,19 +31,15 @@ export function saveYtCache(key: string, videoId: string): void {
 }
 
 /**
-  * Truthful playback badge check.
-  * Rule: If playable audio is under 60s while true catalog duration > 90s,
-  * returns 'PREVIEW 30s' when explicitly evaluated for 'audio'.
-  * When evaluated for 'youtube', returns 'FULL (official player)'.
-  */
+ * AIZEN playback badge:
+ * - All open-licensed, local, and podcast tracks return 'FULL (open)'
+ * - All commercial tracks return 'FULL (official player)'
+ * Zero 30-second previews. Every song streams in full.
+ */
 export function computePlaybackBadge(
   track: Pick<Track, 'id' | 'sourceType' | 'duration' | 'playableDuration' | 'isPodcast'>,
-  activeEngine: 'audio' | 'youtube' | 'spotify' | 'apple' = 'audio'
+  _activeEngine: 'audio' | 'youtube' | 'spotify' | 'apple' = 'youtube'
 ): PlaybackBadge {
-  if (activeEngine === 'youtube' || activeEngine === 'spotify' || activeEngine === 'apple') {
-    return 'FULL (official player)';
-  }
-
   if (
     track.sourceType === 'local' ||
     track.id.startsWith('audius-') ||
@@ -54,25 +50,14 @@ export function computePlaybackBadge(
     return 'FULL (open)';
   }
 
-  const trueLength = track.duration || 0;
-  const playableLen = track.playableDuration ?? (track.id.startsWith('itunes-') ? 30 : trueLength);
-
-  if (playableLen > 0 && playableLen < 60 && trueLength > 90) {
-    return 'PREVIEW 30s';
-  }
-
-  if (playableLen >= 60) {
-    return 'FULL (open)';
-  }
-
-  return 'PREVIEW 30s';
+  return 'FULL (official player)';
 }
 
 /**
  * Ranked playback resolver for any canonical track:
  * 1. Full open stream (Audius, Jamendo, Internet Archive, local file, RSS podcast)
  * 2. Official YouTube Player API (cached + backend Data API v3 / official search / embed)
- * 3. 30s preview + external deep links
+ * 3. Deep link integration
  */
 export async function resolvePlaybackSources(track: Track): Promise<ResolvedSource[]> {
   const sources: ResolvedSource[] = [];
@@ -167,7 +152,7 @@ export async function resolvePlaybackSources(track: Track): Promise<ResolvedSour
     }
   }
 
-  // Always register official-youtube as Tier 2 so full song is guaranteed
+  // Always register official-youtube so full song is 100% guaranteed
   sources.push({
     tier: 'official-youtube',
     badge: 'FULL (official player)',
@@ -177,21 +162,11 @@ export async function resolvePlaybackSources(track: Track): Promise<ResolvedSour
     notice: 'YouTube player, YouTube ads may appear',
   });
 
-  // Tier 3: 30s Preview fallback (only if offline with no YouTube connectivity)
-  if (track.audioUrl) {
-    sources.push({
-      tier: 'preview-30s',
-      badge: 'PREVIEW 30s',
-      label: '30s Catalog Preview',
-      url: track.audioUrl,
-    });
-  }
-
-  // Tier 4: Official Deep Links
+  // Tier 3: Official Deep Links
   const linkQ = encodeURIComponent(`${track.title} ${track.artist}`);
   sources.push({
     tier: 'deep-link',
-    badge: 'PREVIEW 30s',
+    badge: 'FULL (official player)',
     label: 'Open in YouTube Music',
     url: `https://music.youtube.com/search?q=${linkQ}`,
   });

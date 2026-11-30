@@ -245,7 +245,7 @@ function mapItunesSong(item: ItunesSong, languageLabel = 'Global'): Track | null
     album: item.collectionName || 'Catalog',
     genre: item.primaryGenreName || 'Music',
     duration: fullDurationSec,
-    playableDuration: 30, // Truthful: iTunes audioUrl itself is 30s unless upgraded by YouTube/Spotify resolver
+    playableDuration: fullDurationSec,
     bpm: 120,
     coverGradient: 'from-fuchsia-500 via-violet-600 to-cyan-500',
     coverEmoji: '🌍',

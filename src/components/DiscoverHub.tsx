@@ -365,9 +365,7 @@ export const DiscoverHub: React.FC<DiscoverHubProps> = ({
                 key={track.id}
                 onClick={() => onPlayTrack(track)}
                 onMouseEnter={() => {
-                  if (track.playbackBadge === 'PREVIEW 30s') {
-                    void resolvePlaybackSources(track);
-                  }
+                  void resolvePlaybackSources(track);
                 }}
                 className={`group relative glass-panel rounded-2xl p-3 flex flex-col gap-3 cursor-pointer transition-all duration-300 hover:bg-white/10 hover:-translate-y-1 hover:shadow-2xl ${
                   active ? 'ring-2 ring-cyan-400 bg-white/10 shadow-[0_0_24px_rgba(0,245,212,0.2)]' : ''

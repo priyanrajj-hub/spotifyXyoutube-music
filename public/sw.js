@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aizen-lora-v11';
+const CACHE_NAME = 'aizen-lora-v12';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

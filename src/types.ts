@@ -14,7 +14,7 @@ export type VibeThemeId =
   | 'aurora'
   | 'prism';
 
-export type PlaybackBadge = 'FULL (open)' | 'FULL (official player)' | 'PREVIEW 30s';
+export type PlaybackBadge = 'FULL (open)' | 'FULL (official player)' | 'HQ Stream';
 
 export interface TrackVersion {
   label: string;
