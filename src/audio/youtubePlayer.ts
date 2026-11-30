@@ -44,30 +44,39 @@ class YouTubeEmbedBridge {
     this.onEndedCb = cb;
   }
 
-  public setVideoVisible(visible: boolean) {
+  public setVideoVisible(visible: boolean, rect?: { top: number; left: number; width: number; height: number }) {
     const el = document.getElementById('aizen-yt-embed-host');
     if (!el) return;
-    if (visible) {
+    const slot = document.getElementById('aizen-video-slot');
+    const targetRect = rect || (slot ? slot.getBoundingClientRect() : null);
+
+    if (visible && targetRect && targetRect.width > 0 && targetRect.height > 0) {
       el.style.opacity = '1';
       el.style.pointerEvents = 'auto';
       el.style.position = 'fixed';
-      el.style.width = '360px';
-      el.style.height = '200px';
-      el.style.bottom = '96px';
-      el.style.right = '24px';
+      el.style.top = `${targetRect.top}px`;
+      el.style.left = `${targetRect.left}px`;
+      el.style.bottom = 'auto';
+      el.style.right = 'auto';
+      el.style.width = `${targetRect.width}px`;
+      el.style.height = `${targetRect.height}px`;
       el.style.border = '2px solid #00f5d4';
       el.style.boxShadow = '0 0 32px rgba(0, 245, 212, 0.45)';
-      el.style.borderRadius = '16px';
+      el.style.borderRadius = '24px';
+      el.style.zIndex = '35';
     } else {
       el.style.opacity = '0.01';
       el.style.pointerEvents = 'none';
       el.style.position = 'fixed';
+      el.style.top = 'auto';
+      el.style.left = 'auto';
       el.style.bottom = '-9999px';
       el.style.right = '-9999px';
       el.style.width = '1px';
       el.style.height = '1px';
       el.style.border = 'none';
       el.style.boxShadow = 'none';
+      el.style.zIndex = '10';
     }
   }
 

@@ -103,3 +103,14 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.28);
 }
+
+#aizen-yt-embed-host {
+  transition: opacity 0.3s ease, border-color 0.3s ease;
+}
+
+#aizen-yt-embed-host iframe {
+  width: 100% !important;
+  height: 100% !important;
+  border: none !important;
+  border-radius: inherit !important;
+}

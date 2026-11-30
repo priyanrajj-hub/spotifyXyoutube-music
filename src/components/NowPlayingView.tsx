@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Play,
   Pause,
@@ -22,6 +22,7 @@ import { LyricsPanel } from './LyricsPanel';
 import { SongCommentsPanel } from './SongCommentsPanel';
 import { TrackArtwork } from './TrackArtwork';
 import { formatTime } from '../utils/lrcParser';
+import { youtubeBridge } from '../audio/youtubePlayer';
 
 interface NowPlayingViewProps {
   currentTrack: Track;
@@ -82,6 +83,40 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
 }) => {
   const [activeSideTab, setActiveSideTab] = useState<'lyrics' | 'queue' | 'comments'>('lyrics');
 
+  // Synchronize official YouTube player directly into the media showcase frame
+  useEffect(() => {
+    if (!showStageVideo || playbackSource !== 'youtube') {
+      youtubeBridge.setVideoVisible(false);
+      return;
+    }
+
+    const updatePosition = () => {
+      const slot = document.getElementById('aizen-video-slot');
+      if (!slot) return;
+      const rect = slot.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        youtubeBridge.setVideoVisible(true, {
+          top: rect.top,
+          left: rect.left,
+          width: rect.width,
+          height: rect.height,
+        });
+      }
+    };
+
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition);
+    const interval = setInterval(updatePosition, 100);
+
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition);
+      clearInterval(interval);
+      youtubeBridge.setVideoVisible(false);
+    };
+  }, [showStageVideo, playbackSource]);
+
   return (
     <div className="relative rounded-3xl overflow-hidden p-6 md:p-8 border border-white/10 shadow-2xl space-y-6">
       {/* Ambient Blurred Artwork Glow Backdrop */}
@@ -98,26 +133,35 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
       <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
         {/* Left Column: Big Album Art + Song Details + Player Controls */}
         <div className="md:col-span-5 flex flex-col items-center text-center space-y-5">
-          {/* Big Album Art with High-End Vinyl Glow */}
-          <div className="relative group w-64 h-64 sm:w-72 sm:h-72 rounded-3xl overflow-hidden shadow-2xl border border-white/15 bg-black/50">
+          {/* Big Album Art / In-Place Music Video Slot */}
+          <div
+            id="aizen-video-slot"
+            className={`relative group rounded-3xl overflow-hidden shadow-2xl border border-white/15 bg-black/50 transition-all duration-300 ${
+              showStageVideo ? 'w-72 sm:w-80 h-44 sm:h-48' : 'w-64 h-64 sm:w-72 sm:h-72'
+            }`}
+          >
             <TrackArtwork
               artworkUrl={currentTrack.artworkUrl}
               title={currentTrack.title}
               coverGradient={currentTrack.coverGradient}
               coverEmoji={currentTrack.coverEmoji}
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+              className={`w-full h-full object-cover transition-opacity duration-300 ${
+                showStageVideo ? 'opacity-0 pointer-events-none' : 'opacity-100 group-hover:scale-105'
+              }`}
             />
             {/* Overlay Badge */}
-            <div className="absolute top-3 left-3 flex gap-2">
-              <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-black/80 backdrop-blur-md text-emerald-300 border border-emerald-400/30 shadow-lg">
-                Full Song
-              </span>
-              {currentTrack.language && (
-                <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-black/80 backdrop-blur-md text-cyan-300 border border-white/15">
-                  {currentTrack.language}
+            {!showStageVideo && (
+              <div className="absolute top-3 left-3 flex gap-2">
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-black/80 backdrop-blur-md text-emerald-300 border border-emerald-400/30 shadow-lg">
+                  Full Song
                 </span>
-              )}
-            </div>
+                {currentTrack.language && (
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-black/80 backdrop-blur-md text-cyan-300 border border-white/15">
+                    {currentTrack.language}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Track Info */}

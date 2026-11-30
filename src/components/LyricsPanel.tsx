@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Edit3, Check, X, Sparkles, Languages, Mic, Share2 } from 'lucide-react';
+import { Edit3, Check, X, Languages, Mic, Share2 } from 'lucide-react';
 import { LyricLine, VibeTheme } from '../types';
 import { formatTime } from '../utils/lrcParser';
 
@@ -137,15 +137,8 @@ export const LyricsPanel: React.FC<LyricsPanelProps> = ({
   };
 
   return (
-    <div className="glass-panel rounded-2xl p-4 flex flex-col h-full min-h-[340px]">
-      <div className="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-white/10 flex-wrap">
-        <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4" style={{ color: theme.primary }} />
-          <h3 className="text-sm font-bold tracking-wide uppercase text-white/90">
-            Live Synced Lyrics
-          </h3>
-        </div>
-
+    <div className="flex flex-col h-full min-h-[340px]">
+      <div className="flex items-center justify-end gap-1.5 mb-3 pb-2 border-b border-white/10 flex-wrap">
         <div className="flex items-center gap-1.5 flex-wrap">
           <button
             onClick={() => setKaraokeMode((k) => !k)}

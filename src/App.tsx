@@ -16,7 +16,6 @@ import {
   RotateCcw,
   RotateCw,
   Search,
-  Scissors,
   Shield,
   ShieldCheck,
   Shuffle,
@@ -115,7 +114,6 @@ export function App() {
   // Audio Lab state
   const [audioLabOpen, setAudioLabOpen] = useState(false);
   const [eqGains, setEqGains] = useState<number[]>(new Array(10).fill(0));
-  const [snipToast, setSnipToast] = useState<string | null>(null);
   const [playbackRate, setPlaybackRate] = useState(1);
   const [sleepMinutesLeft, setSleepMinutesLeft] = useState<number | null>(null);
   const [sleepEndOfTrack, setSleepEndOfTrack] = useState(false);
@@ -959,9 +957,7 @@ export function App() {
               onToggleLike={(t) => handleToggleLike(t)}
               onSaveToLibrary={(t) => handleSaveToLibrary(t)}
               onToggleVideo={() => {
-                const next = !showStageVideo;
-                setShowStageVideo(next);
-                youtubeBridge.setVideoVisible(next);
+                setShowStageVideo((prev) => !prev);
               }}
               onUpdateLyrics={handleUpdateLyrics}
               onPlayTrack={(t) => void playTrack(t)}
@@ -1401,33 +1397,19 @@ export function App() {
           {playbackSource === 'youtube' && (
             <button
               onClick={() => {
-                const next = !showStageVideo;
-                setShowStageVideo(next);
-                youtubeBridge.setVideoVisible(next);
+                setActiveTab('now-playing');
+                setShowStageVideo((prev) => !prev);
               }}
               className={`p-2 rounded-xl border transition cursor-pointer ${
-                showStageVideo
+                showStageVideo && activeTab === 'now-playing'
                   ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200'
                   : 'bg-white/5 border-white/10 text-white/60 hover:text-white'
               }`}
-              title={showStageVideo ? 'Hide Video' : 'Pop-up Music Video'}
+              title={showStageVideo && activeTab === 'now-playing' ? 'Hide Video' : 'Watch Official Music Video'}
             >
               <Tv className="w-4 h-4" />
             </button>
           )}
-
-          <button
-            onClick={() => {
-              const start = Math.max(0, currentTime - 30);
-              setSnipToast(`Snipped ${formatTime(start)} – ${formatTime(currentTime)} of "${currentTrack.title}"`);
-              setTimeout(() => setSnipToast(null), 3500);
-            }}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-[11px] font-semibold text-cyan-300 cursor-pointer"
-            title="Snip Highlight Clip"
-          >
-            <Scissors className="w-3 h-3" />
-            <span className="hidden xl:inline">Snip</span>
-          </button>
 
           <button
             onClick={() => {
@@ -1455,13 +1437,6 @@ export function App() {
           />
         </div>
       </footer>
-
-      {/* Snip Toast */}
-      {snipToast && (
-        <div className="fixed bottom-24 right-6 z-50 px-4 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-xs font-semibold text-emerald-200 backdrop-blur-md shadow-xl">
-          {snipToast}
-        </div>
-      )}
 
       {/* Audio Lab Modal */}
       <AudioLabModal
