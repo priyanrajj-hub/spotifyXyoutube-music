@@ -7,8 +7,6 @@ import {
   Pause,
   Plus,
   Mic,
-  Sparkles,
-  Compass,
   LayoutGrid,
   List as ListIcon,
   ListPlus,
@@ -58,7 +56,6 @@ export const DiscoverHub: React.FC<DiscoverHubProps> = ({
   onAddToQueue,
 }) => {
   const [query, setQuery] = useState('');
-  const [exploration, setExploration] = useState(40);
   const [listeningVoice, setListeningVoice] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [savedTrackIds, setSavedTrackIds] = useState<Set<string>>(new Set());
@@ -203,6 +200,11 @@ export const DiscoverHub: React.FC<DiscoverHubProps> = ({
 
             {/* Live Market Sync Badge */}
             <div className="flex items-center gap-3 shrink-0 self-end md:self-auto">
+              {lastSyncedAt && (
+                <span className="hidden sm:inline text-[11px] text-white/40">
+                  Synced {new Date(lastSyncedAt).toLocaleTimeString()}
+                </span>
+              )}
               <button
                 onClick={() => void onSyncMarket()}
                 disabled={isSyncingMarket}
@@ -252,35 +254,6 @@ export const DiscoverHub: React.FC<DiscoverHubProps> = ({
           {isSearching ? 'Searching...' : 'Search'}
         </button>
       </form>
-
-      {/* Exploration Slider & Live Radar Status */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-white/5 border border-white/10 text-xs">
-        <div className="flex items-center gap-2.5 text-white/75">
-          <Compass className="w-4 h-4" style={{ color: theme.primary }} />
-          <span className="font-semibold">Discovery Radar:</span>
-          <span className="text-white/45">Familiar</span>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={exploration}
-            onChange={(e) => setExploration(Number(e.target.value))}
-            className="w-24 sm:w-32 accent-cyan-400 cursor-pointer"
-          />
-          <span className="text-cyan-300 font-bold">
-            {exploration > 65 ? 'Adventurous' : exploration > 35 ? 'Balanced' : 'Familiar'} ({exploration}%)
-          </span>
-        </div>
-        <div className="flex items-center gap-2.5 text-[11px] text-white/50">
-          <span className="flex items-center gap-1">
-            <Sparkles className="w-3.5 h-3.5" style={{ color: theme.secondary }} />
-            Full Official Streams • Auto-Resolving
-          </span>
-          {lastSyncedAt && (
-            <span>• Synced {new Date(lastSyncedAt).toLocaleTimeString()}</span>
-          )}
-        </div>
-      </div>
 
       {/* Navigation Toolbar: Storefronts, Moods & Layout Switcher */}
       <div className="space-y-3">

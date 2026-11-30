@@ -6,13 +6,7 @@ export interface LyricLine {
 export type VibeThemeId =
   | 'cyberpunk'
   | 'clean-dark'
-  | 'light'
-  | 'high-contrast'
-  | 'emerald'
-  | 'solar'
-  | 'crimson'
-  | 'aurora'
-  | 'prism';
+  | 'high-contrast';
 
 export type PlaybackBadge = 'FULL (open)' | 'FULL (official player)' | 'HQ Stream';
 

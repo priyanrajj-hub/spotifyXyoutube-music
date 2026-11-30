@@ -11,7 +11,6 @@ import {
   Palette,
   Pause,
   Play,
-  Radio,
   Repeat,
   Rocket,
   RotateCcw,
@@ -90,7 +89,6 @@ export function App() {
   const [playbackSource, setPlaybackSource] = useState<'audio' | 'youtube'>('audio');
   const [playerNotice, setPlayerNotice] = useState<string | null>(null);
   const [showStageVideo, setShowStageVideo] = useState(false);
-  const [djVibes, setDjVibes] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(0.85);
@@ -695,10 +693,8 @@ export function App() {
   return (
     <div
       className={`h-screen w-screen flex flex-col overflow-hidden relative ${
-        vibeId === 'light'
-          ? 'theme-light bg-slate-100 text-slate-900'
-          : vibeId === 'high-contrast'
-          ? 'bg-black text-yellow-300'
+        vibeId === 'high-contrast'
+          ? 'bg-black text-white'
           : 'bg-[#06060b] text-white'
       }`}
     >
@@ -1365,25 +1361,6 @@ export function App() {
               title="Repeat"
             >
               <Repeat className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => {
-                const next = !djVibes;
-                setDjVibes(next);
-                if (next) {
-                  setVibeId('prism');
-                } else {
-                  setVibeId('cyberpunk');
-                }
-              }}
-              className={`hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer ${
-                djVibes
-                  ? 'bg-fuchsia-500/25 border-fuchsia-400 text-fuchsia-200 animate-pulse'
-                  : 'bg-white/5 border-white/10 text-white/60 hover:text-white'
-              }`}
-              title="Toggle DJ Vibes Party Mode"
-            >
-              <Radio className="w-3 h-3" /> DJ Vibes
             </button>
           </div>
 
