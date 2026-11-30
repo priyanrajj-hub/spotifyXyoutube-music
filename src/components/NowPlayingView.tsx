@@ -121,14 +121,14 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
           </div>
 
           {/* Track Info */}
-          <div className="space-y-1.5 max-w-sm">
-            <h2 className="text-xl sm:text-2xl font-black text-white truncate" title={currentTrack.title}>
+          <div className="space-y-1.5 max-w-sm w-full px-2">
+            <h2 className="text-xl sm:text-2xl font-black text-white line-clamp-2 leading-tight" title={currentTrack.title}>
               {currentTrack.title}
             </h2>
-            <p className="text-sm font-semibold text-white/70 truncate" title={currentTrack.artist}>
+            <p className="text-sm font-semibold text-white/70 line-clamp-1" title={currentTrack.artist}>
               {currentTrack.artist}
             </p>
-            <p className="text-xs text-white/40 truncate">
+            <p className="text-xs text-white/40 line-clamp-1">
               {currentTrack.album} {currentTrack.genre ? `• ${currentTrack.genre}` : ''}
             </p>
           </div>
