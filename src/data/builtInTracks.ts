@@ -139,7 +139,7 @@ const rawStarlightLyrics = `[00:00.50] Starlight echoes bouncing off the stereo 
 export const BUILT_IN_TRACKS: Track[] = [
   {
     id: 'lora-neon-drift',
-    title: 'Neon Drift (Hologram Mix)',
+    title: 'Neon Drift (Cyber Mix)',
     artist: 'LORA Synth Collective',
     album: 'Cybernetic Horizons',
     genre: 'Synthwave',

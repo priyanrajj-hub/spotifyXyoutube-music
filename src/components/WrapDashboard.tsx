@@ -216,7 +216,7 @@ export const WrapDashboard: React.FC<WrapDashboardProps> = ({
             </h3>
             {summary.topTracks.length === 0 ? (
               <p className="text-sm text-white/50 py-4">
-                Listen to tracks on the Hologram Stage (or click "Simulate Listening History") to populate your {mode} wrap!
+                Listen to full songs in AIZEN (or click "Simulate Listening History") to populate your {mode} wrap!
               </p>
             ) : (
               <div className="space-y-2.5">

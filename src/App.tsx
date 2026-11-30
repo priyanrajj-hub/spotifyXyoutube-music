@@ -29,7 +29,7 @@ import {
   Tv,
   Volume2,
   VolumeX,
-  Zap,
+  Music2,
 } from 'lucide-react';
 import { audioEngine } from './audio/zeroDelayEngine';
 import { generateSynthWavBlob } from './audio/synthGenerator';
@@ -40,21 +40,10 @@ import { AudioLabModal } from './components/AudioLabModal';
 import { DiscoverHub } from './components/DiscoverHub';
 import { DownloadsDashboard } from './components/DownloadsDashboard';
 import { GrowthHub } from './components/GrowthHub';
-import { HologramStage } from './components/HologramStage';
-import { LyricsPanel } from './components/LyricsPanel';
+import { NowPlayingView } from './components/NowPlayingView';
 import { NetworkPrivacyPage } from './components/NetworkPrivacyPage';
-import { PodcastIntelligencePanel } from './components/PodcastIntelligencePanel';
 import { PodcastsHub } from './components/PodcastsHub';
-import { SongCommentsPanel } from './components/SongCommentsPanel';
-import { VinylTurntableStage } from './components/VinylTurntableStage';
 import { WrapDashboard } from './components/WrapDashboard';
-import {
-  CameraPreset,
-  HologramStage3D,
-  QualityLevel,
-  StageEnvironment,
-  Visualizer3DMode,
-} from './stage/HologramStage3D';
 import { VIBE_THEMES } from './data/builtInTracks';
 import { computePlaybackBadge, resolvePlaybackSources } from './playback/resolver';
 import {
@@ -63,7 +52,7 @@ import {
   LANGUAGE_REGIONS,
   searchGlobalMusic,
 } from './services/globalCatalog';
-import { HologramMode, ListeningEvent, NavTab, Track, VibeThemeId } from './types';
+import { ListeningEvent, NavTab, Track, VibeThemeId } from './types';
 import {
   deleteAudioBlob,
   getAllListeningEvents,
@@ -110,16 +99,7 @@ export function App() {
   const [repeat, setRepeat] = useState(false);
 
   const [activeTab, setActiveTab] = useState<NavTab>('discover');
-  const [rightPanel, setRightPanel] = useState<'lyrics' | 'intel' | 'comments'>('lyrics');
-  const [stageEngine, setStageEngine] = useState<'3d' | '2d' | 'vinyl'>('3d');
-  const [stageEnv, setStageEnv] = useState<StageEnvironment>('concert');
-  const [visualizer3D, setVisualizer3D] = useState<Visualizer3DMode>('ring');
-  const [cameraPreset, setCameraPreset] = useState<CameraPreset>('front');
-  const [quality, setQuality] = useState<QualityLevel>('med');
-  const [danceIntensity, setDanceIntensity] = useState(1.0);
-  const [reducedMotion, setReducedMotion] = useState(false);
   const [libraryFilter, setLibraryFilter] = useState<'all' | 'liked' | 'offline'>('all');
-  const [hologramMode, setHologramMode] = useState<HologramMode>('dancer');
   const [vibeId, setVibeId] = useState<VibeThemeId>('cyberpunk');
   const [searchQuery, setSearchQuery] = useState('');
   const [libraryInternetResults, setLibraryInternetResults] = useState<Track[]>([]);
@@ -146,19 +126,11 @@ export function App() {
   const lastTickRef = useRef<number>(Date.now());
 
   const theme = VIBE_THEMES[vibeId];
-  const isPrismCycle = vibeId === 'prism';
 
   const currentTrack = useMemo(() => {
     if (externalTrack && externalTrack.id === currentTrackId) return externalTrack;
     return tracks.find((t) => t.id === currentTrackId) || marketTracks[0] || EMPTY_PLACEHOLDER_TRACK;
   }, [tracks, externalTrack, currentTrackId, marketTracks]);
-
-  const galleryArtworks = useMemo(() => {
-    const list = [...marketTracks, ...tracks]
-      .map((t) => t.artworkUrl)
-      .filter((url): url is string => Boolean(url));
-    return Array.from(new Set(list)).slice(0, 8);
-  }, [marketTracks, tracks]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -757,7 +729,7 @@ export function App() {
               </span>
             </div>
             <p className="text-[11px] text-white/50 hidden lg:block">
-              Global Music • Podcasts • Hologram RGB
+              Unlimited Full Songs & Podcasts • Zero Ads
             </p>
           </div>
         </div>
@@ -767,7 +739,7 @@ export function App() {
           {(
             [
               { id: 'discover', label: 'Discover', icon: Globe },
-              { id: 'stage', label: 'Hologram', icon: Sparkles },
+              { id: 'now-playing', label: 'Now Playing', icon: Music2 },
               { id: 'podcasts', label: 'Podcasts', icon: Mic2 },
               { id: 'growth', label: 'Growth', icon: Rocket },
               { id: 'library', label: 'Library', icon: Library },
@@ -847,7 +819,7 @@ export function App() {
               </p>
               {[
                 { id: 'discover', label: 'Discover Music', icon: Globe },
-                { id: 'stage', label: '3D Hologram Stage', icon: Sparkles },
+                { id: 'now-playing', label: 'Now Playing & Lyrics', icon: Music2 },
                 { id: 'podcasts', label: 'Global Podcasts', icon: Mic2 },
                 { id: 'growth', label: 'Growth & Focus', icon: Rocket },
               ].map((item) => {
@@ -941,7 +913,7 @@ export function App() {
           {/* Mini Now Playing Preview at Bottom of Sidebar */}
           {currentTrack.id !== 'idle-placeholder' && (
             <div
-              onClick={() => setActiveTab('stage')}
+              onClick={() => setActiveTab('now-playing')}
               className="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center gap-3 cursor-pointer hover:bg-white/10 transition group"
             >
               <TrackArtwork
@@ -964,257 +936,52 @@ export function App() {
 
         {/* Main Content Area */}
         <main className="relative z-10 flex-1 overflow-y-auto p-4 md:p-6 min-w-0">
-        {activeTab === 'stage' && (
-          <div className="max-w-7xl mx-auto h-full flex flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 flex-wrap">
-                <div className="flex items-center gap-1 bg-white/5 p-0.5 rounded-full border border-white/10">
-                  {(
-                    [
-                      { id: '3d', label: '3D Hologram' },
-                      { id: 'vinyl', label: 'Vinyl Disc' },
-                      { id: '2d', label: '2D Neon' },
-                    ] as const
-                  ).map((eng) => (
-                    <button
-                      key={eng.id}
-                      onClick={() => setStageEngine(eng.id)}
-                      className={`px-3 py-1 rounded-full text-xs font-bold cursor-pointer transition ${
-                        stageEngine === eng.id ? 'text-black' : 'text-white/70 hover:text-white'
-                      }`}
-                      style={stageEngine === eng.id ? { backgroundColor: theme.primary } : undefined}
-                    >
-                      {eng.label}
-                    </button>
-                  ))}
-                </div>
-
-                {stageEngine === '3d' ? (
-                  <>
-                    {(['ring', 'tunnel', 'galaxy', 'rain'] as const).map((vm) => (
-                      <button
-                        key={vm}
-                        onClick={() => setVisualizer3D(vm)}
-                        className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition cursor-pointer capitalize ${
-                          visualizer3D === vm
-                            ? 'text-black border-transparent'
-                            : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10'
-                        }`}
-                        style={visualizer3D === vm ? { backgroundColor: theme.secondary } : undefined}
-                      >
-                        {vm}
-                      </button>
-                    ))}
-                    <select
-                      value={stageEnv}
-                      onChange={(e) => setStageEnv(e.target.value as StageEnvironment)}
-                      className="bg-white/5 border border-white/15 rounded-full px-2.5 py-1 text-xs text-white cursor-pointer"
-                    >
-                      <option value="concert" className="bg-[#0b0c16]">Stage: Concert</option>
-                      <option value="club" className="bg-[#0b0c16]">Stage: Club</option>
-                      <option value="lofi" className="bg-[#0b0c16]">Stage: Lo-Fi</option>
-                      <option value="studio" className="bg-[#0b0c16]">Stage: Studio</option>
-                      <option value="galaxy" className="bg-[#0b0c16]">Stage: Galaxy</option>
-                    </select>
-                    <select
-                      value={cameraPreset}
-                      onChange={(e) => setCameraPreset(e.target.value as CameraPreset)}
-                      className="bg-white/5 border border-white/15 rounded-full px-2.5 py-1 text-xs text-white cursor-pointer"
-                    >
-                      <option value="front" className="bg-[#0b0c16]">Cam: Front</option>
-                      <option value="cinematic" className="bg-[#0b0c16]">Cam: Cinematic</option>
-                      <option value="top" className="bg-[#0b0c16]">Cam: Top</option>
-                    </select>
-                    <select
-                      value={quality}
-                      onChange={(e) => setQuality(e.target.value as QualityLevel)}
-                      className="bg-white/5 border border-white/15 rounded-full px-2.5 py-1 text-xs text-white cursor-pointer"
-                    >
-                      <option value="low" className="bg-[#0b0c16]">Quality: Low</option>
-                      <option value="med" className="bg-[#0b0c16]">Quality: Med</option>
-                      <option value="high" className="bg-[#0b0c16]">Quality: High</option>
-                    </select>
-                    <label className="flex items-center gap-1.5 text-[11px] text-white/70">
-                      Dance
-                      <input
-                        type="range"
-                        min={0.2}
-                        max={1.8}
-                        step={0.1}
-                        value={danceIntensity}
-                        onChange={(e) => setDanceIntensity(parseFloat(e.target.value))}
-                        className="w-16 accent-cyan-400 cursor-pointer"
-                      />
-                    </label>
-                    <button
-                      onClick={() => setReducedMotion((r) => !r)}
-                      className={`px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
-                        reducedMotion
-                          ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
-                          : 'bg-white/5 border-white/10 text-white/60'
-                      }`}
-                    >
-                      {reducedMotion ? 'Reduced Motion: ON' : 'Reduced Motion'}
-                    </button>
-                    {playbackSource === 'youtube' && (
-                      <button
-                        onClick={() => {
-                          const next = !showStageVideo;
-                          setShowStageVideo(next);
-                          youtubeBridge.setVideoVisible(next);
-                        }}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer ${
-                          showStageVideo
-                            ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200'
-                            : 'bg-white/5 border-white/10 text-white/75 hover:bg-white/15'
-                        }`}
-                      >
-                        {showStageVideo ? 'Hide Music Video' : 'Show Music Video'}
-                      </button>
-                    )}
-                  </>
-                ) : (
-                  (
-                    [
-                      { id: 'dancer', label: 'Hologram Dancer' },
-                      { id: 'wireframe', label: 'Cyber Core' },
-                      { id: 'astral', label: 'Astral Spirit' },
-                      { id: 'laser', label: 'Laser EQ' },
-                    ] as const
-                  ).map((m) => (
-                    <button
-                      key={m.id}
-                      onClick={() => setHologramMode(m.id)}
-                      className={`px-3 py-1 rounded-full text-xs font-semibold border transition cursor-pointer ${
-                        hologramMode === m.id
-                          ? 'text-black border-transparent'
-                          : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10'
-                      }`}
-                      style={hologramMode === m.id ? { backgroundColor: theme.secondary } : undefined}
-                    >
-                      {m.label}
-                    </button>
-                  ))
-                )}
-              </div>
-
-              <div className="flex items-center gap-2 text-xs text-white/60">
-                <Zap className="w-3.5 h-3.5" style={{ color: theme.primary }} />
-                <span>
-                  {upNextIds.length > 0 ? `${upNextIds.length} in Up Next • ` : ''}
-                  Space: Play/Pause • N: Pin Note
-                </span>
-              </div>
-            </div>
-
-            <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[420px]">
-              <div className="lg:col-span-7 h-full">
-                {stageEngine === '3d' ? (
-                  <HologramStage3D
-                    isPlaying={isPlaying}
-                    bpm={currentTrack.bpm}
-                    artist={currentTrack.artist}
-                    trackTitle={currentTrack.title}
-                    artworkUrl={currentTrack.artworkUrl}
-                    galleryArtworks={galleryArtworks}
-                    stageEnv={stageEnv}
-                    activeLyric={
-                      [...currentTrack.lyrics].reverse().find((l) => currentTime >= l.time)?.text || ''
-                    }
-                    theme={theme}
-                    visualizerMode={visualizer3D}
-                    cameraPreset={cameraPreset}
-                    quality={quality}
-                    danceIntensity={danceIntensity}
-                    reducedMotion={reducedMotion}
-                    onAutoDownscale={setQuality}
-                  />
-                ) : stageEngine === 'vinyl' ? (
-                  <VinylTurntableStage
-                    isPlaying={isPlaying}
-                    trackTitle={currentTrack.title}
-                    artist={currentTrack.artist}
-                    album={currentTrack.album}
-                    artworkUrl={currentTrack.artworkUrl}
-                    coverGradient={currentTrack.coverGradient}
-                    coverEmoji={currentTrack.coverEmoji}
-                    activeLyric={
-                      [...currentTrack.lyrics].reverse().find((l) => currentTime >= l.time)?.text || ''
-                    }
-                    theme={theme}
-                    onTogglePlay={() => void togglePlay()}
-                  />
-                ) : (
-                  <HologramStage
-                    isPlaying={isPlaying}
-                    bpm={currentTrack.bpm}
-                    mode={hologramMode}
-                    theme={theme}
-                    isPrismCycle={isPrismCycle}
-                    trackTitle={currentTrack.title}
-                    artist={currentTrack.artist}
-                  />
-                )}
-              </div>
-              <div className="lg:col-span-5 h-full flex flex-col gap-2">
-                <div className="flex gap-1.5 bg-white/5 p-1 rounded-xl border border-white/10 w-fit">
-                  <button
-                    onClick={() => setRightPanel('lyrics')}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
-                      rightPanel === 'lyrics' ? 'text-black' : 'text-white/70'
-                    }`}
-                    style={rightPanel === 'lyrics' ? { backgroundColor: theme.primary } : undefined}
-                  >
-                    Live Lyrics
-                  </button>
-                  <button
-                    onClick={() => setRightPanel('intel')}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
-                      rightPanel === 'intel' ? 'text-black' : 'text-white/70'
-                    }`}
-                    style={rightPanel === 'intel' ? { backgroundColor: theme.secondary } : undefined}
-                  >
-                    AI Notes & Mind Map
-                  </button>
-                  <button
-                    onClick={() => setRightPanel('comments')}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
-                      rightPanel === 'comments' ? 'text-black' : 'text-white/70'
-                    }`}
-                    style={rightPanel === 'comments' ? { backgroundColor: theme.primary } : undefined}
-                  >
-                    Comments
-                  </button>
-                </div>
-                <div className="flex-1 min-h-0">
-                  {rightPanel === 'lyrics' ? (
-                    <LyricsPanel
-                      lyrics={currentTrack.lyrics}
-                      lyricsRaw={currentTrack.lyricsRaw}
-                      currentTime={currentTime}
-                      theme={theme}
-                      trackTitle={currentTrack.title}
-                      artist={currentTrack.artist}
-                      onSeek={(t) => seekTo(t)}
-                      onUpdateLyrics={handleUpdateLyrics}
-                    />
-                  ) : rightPanel === 'intel' ? (
-                    <PodcastIntelligencePanel
-                      track={currentTrack}
-                      currentTime={currentTime}
-                      theme={theme}
-                      onSeek={(t) => seekTo(t)}
-                    />
-                  ) : (
-                    <SongCommentsPanel
-                      trackId={currentTrack.id}
-                      trackTitle={currentTrack.title}
-                      theme={theme}
-                    />
-                  )}
-                </div>
-              </div>
-            </div>
+        {activeTab === 'now-playing' && (
+          <div className="max-w-6xl mx-auto">
+            <NowPlayingView
+              currentTrack={currentTrack}
+              isPlaying={isPlaying}
+              currentTime={currentTime}
+              duration={duration}
+              volume={volume}
+              muted={muted}
+              shuffle={shuffle}
+              repeat={repeat}
+              theme={theme}
+              playbackSource={playbackSource}
+              showStageVideo={showStageVideo}
+              upNextTracks={upNextIds
+                .map((id) => tracks.find((t) => t.id === id) || marketTracks.find((t) => t.id === id))
+                .filter(Boolean) as Track[]}
+              isSavedInLibrary={tracks.some((t) => t.id === currentTrack.id)}
+              onTogglePlay={() => void togglePlay()}
+              onNext={handleNext}
+              onPrev={handlePrev}
+              onSeek={seekTo}
+              onToggleShuffle={() => setShuffle((s) => !s)}
+              onToggleRepeat={() => setRepeat((r) => !r)}
+              onToggleLike={(t) => handleToggleLike(t)}
+              onSaveToLibrary={(t) => handleSaveToLibrary(t)}
+              onToggleVideo={() => {
+                const next = !showStageVideo;
+                setShowStageVideo(next);
+                youtubeBridge.setVideoVisible(next);
+              }}
+              onUpdateLyrics={handleUpdateLyrics}
+              onPlayTrack={(t) => void playTrack(t)}
+              onSetVolume={(v) => {
+                setVolume(v);
+                if (muted) setMuted(false);
+                if (playbackSource === 'youtube') youtubeBridge.setVolume(v);
+                else audioEngine.setVolume(v);
+              }}
+              onToggleMute={() => {
+                const nextMuted = !muted;
+                setMuted(nextMuted);
+                if (playbackSource === 'youtube') youtubeBridge.setVolume(nextMuted ? 0 : volume);
+                else audioEngine.setVolume(nextMuted ? 0 : volume);
+              }}
+            />
           </div>
         )}
 
@@ -1265,7 +1032,7 @@ export function App() {
               <div>
                 <h2 className="text-2xl font-black text-white">AIZEN Instant Library</h2>
                 <p className="text-xs text-white/55">
-                  Zero-delay playback • Click any track to project on the Hologram Stage
+                  Instant playback • Click any track to stream in full high-fidelity
                 </p>
               </div>
               <div className="relative w-full sm:w-72">
@@ -1487,9 +1254,9 @@ export function App() {
               className="w-12 h-12 rounded-xl shadow-lg"
             />
             <button
-              onClick={() => setActiveTab('stage')}
+              onClick={() => setActiveTab('now-playing')}
               className="absolute inset-0 bg-black/50 rounded-xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-              title="Open 3D Hologram Stage"
+              title="Open Now Playing & Lyrics"
             >
               <Sparkles className="w-4 h-4 text-cyan-300" />
             </button>
@@ -1498,7 +1265,7 @@ export function App() {
           <div className="min-w-0 hidden sm:block">
             <div className="flex items-center gap-2">
               <p
-                onClick={() => setActiveTab('stage')}
+                onClick={() => setActiveTab('now-playing')}
                 className="text-sm font-bold text-white truncate hover:underline cursor-pointer"
                 title={currentTrack.title}
               >
@@ -1605,12 +1372,8 @@ export function App() {
                 setDjVibes(next);
                 if (next) {
                   setVibeId('prism');
-                  setVisualizer3D('tunnel');
-                  setDanceIntensity(1.5);
                 } else {
                   setVibeId('cyberpunk');
-                  setVisualizer3D('ring');
-                  setDanceIntensity(1.0);
                 }
               }}
               className={`hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer ${
@@ -1649,8 +1412,7 @@ export function App() {
         <div className="hidden md:flex items-center justify-end gap-2.5 w-1/4">
           <button
             onClick={() => {
-              setActiveTab('stage');
-              setRightPanel('lyrics');
+              setActiveTab('now-playing');
             }}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-xs text-white/70 hover:text-white transition cursor-pointer"
             title="Open Live Synced Lyrics"

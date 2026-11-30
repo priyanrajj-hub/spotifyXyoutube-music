@@ -89,7 +89,7 @@ export interface WrapSummary {
   topTracks: Array<{ id: string; title: string; artist: string; minutes: number }>;
 }
 
-export type NavTab = 'stage' | 'discover' | 'podcasts' | 'growth' | 'library' | 'downloads' | 'wrap' | 'privacy';
+export type NavTab = 'discover' | 'now-playing' | 'podcasts' | 'growth' | 'library' | 'downloads' | 'wrap' | 'privacy';
 
 export interface PodcastShow {
   id: string;

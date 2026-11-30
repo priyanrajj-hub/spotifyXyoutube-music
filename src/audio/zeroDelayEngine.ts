@@ -19,7 +19,7 @@ export const EQ_PRESETS: Record<string, { label: string; gains: number[] }> = {
   electronic: { label: 'Electronic / Club', gains: [6, 5, 3, -1, 0, 1, 3, 4, 6, 5] },
   vocal: { label: 'Podcast / Vocal', gains: [-3, -2, -1, 1, 3, 5, 5, 3, 1, 0] },
   night: { label: 'Late Night Warm', gains: [3, 3, 2, 1, 0, 0, -1, -2, -3, -4] },
-  hologram: { label: 'Hologram 3D', gains: [5, 4, 1, -2, 0, 2, 4, 5, 5, 4] },
+  spatial: { label: 'Spatial Surround', gains: [5, 4, 1, -2, 0, 2, 4, 5, 5, 4] },
 };
 
 class ZeroDelayAudioEngine {
