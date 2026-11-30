@@ -26,6 +26,7 @@ import {
   Sliders,
   Sparkles,
   Trophy,
+  Tv,
   Volume2,
   VolumeX,
   Zap,
@@ -34,6 +35,7 @@ import { audioEngine } from './audio/zeroDelayEngine';
 import { generateSynthWavBlob } from './audio/synthGenerator';
 import { youtubeBridge } from './audio/youtubePlayer';
 import { TrackArtwork } from './components/TrackArtwork';
+import { SoundCloudWaveform } from './components/SoundCloudWaveform';
 import { AudioLabModal } from './components/AudioLabModal';
 import { DiscoverHub } from './components/DiscoverHub';
 import { DownloadsDashboard } from './components/DownloadsDashboard';
@@ -727,7 +729,7 @@ export function App() {
       />
 
       {/* Top Header */}
-      <header className="relative z-10 h-16 px-4 md:px-6 border-b border-white/10 flex items-center justify-between gap-3 bg-[#070811]/80 backdrop-blur-xl shrink-0">
+      <header className="relative z-10 h-16 px-4 md:px-6 border-b border-white/10 flex items-center justify-between gap-3 bg-[#070811]/90 backdrop-blur-xl shrink-0">
         <div className="flex items-center gap-3 shrink-0">
           <div className="w-9 h-9 rounded-xl rgb-border-animated p-[2px]">
             <div className="w-full h-full bg-[#080912] rounded-[10px] flex items-center justify-center">
@@ -750,12 +752,12 @@ export function App() {
           </div>
         </div>
 
-        {/* Navigation Pills (fit cleanly without clipping at desktop widths) */}
-        <nav className="flex items-center gap-0.5 bg-white/5 p-1 rounded-xl border border-white/10 overflow-x-auto min-w-0">
+        {/* Mobile Navigation Bar */}
+        <nav className="flex md:hidden items-center gap-0.5 bg-white/5 p-1 rounded-xl border border-white/10 overflow-x-auto min-w-0 no-scrollbar">
           {(
             [
-              { id: 'stage', label: 'Hologram', icon: Sparkles },
               { id: 'discover', label: 'Discover', icon: Globe },
+              { id: 'stage', label: 'Hologram', icon: Sparkles },
               { id: 'podcasts', label: 'Podcasts', icon: Mic2 },
               { id: 'growth', label: 'Growth', icon: Rocket },
               { id: 'library', label: 'Library', icon: Library },
@@ -776,14 +778,23 @@ export function App() {
                 style={active ? { backgroundColor: theme.primary } : undefined}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden lg:inline">{item.label}</span>
-                {item.id === 'wrap' && showWrapBadge && (
-                  <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-                )}
+                <span>{item.label}</span>
               </button>
             );
           })}
         </nav>
+
+        {/* Desktop Quick Search Focus Shortcut */}
+        <div className="hidden md:flex items-center gap-2 flex-1 max-w-md mx-4">
+          <div
+            onClick={() => setActiveTab('discover')}
+            className="w-full flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-white/50 cursor-pointer transition"
+          >
+            <Search className="w-4 h-4 text-white/40" />
+            <span>Search entire internet (Tamil, Hindi, K-Pop, Podcasts...)</span>
+            <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-white/40 font-mono">/</span>
+          </div>
+        </div>
 
         {/* Right Controls */}
         <div className="flex items-center gap-2 shrink-0">
@@ -814,8 +825,135 @@ export function App() {
         </div>
       </header>
 
-      {/* Main Content Area */}
-      <main className="relative z-10 flex-1 overflow-y-auto p-4 md:p-6">
+      {/* Main Body with Spotify Desktop Left Sidebar */}
+      <div className="flex-1 flex min-h-0 overflow-hidden">
+        {/* Spotify-Inspired Left Sidebar */}
+        <aside className="hidden md:flex flex-col w-56 lg:w-60 border-r border-white/10 bg-[#070812]/95 backdrop-blur-xl shrink-0 p-3 select-none justify-between overflow-y-auto">
+          <div className="space-y-6">
+            {/* Primary Navigation */}
+            <div className="space-y-1">
+              <p className="px-3 text-[10px] font-black uppercase tracking-widest text-white/40 mb-2">
+                Discover
+              </p>
+              {[
+                { id: 'discover', label: 'Discover Music', icon: Globe },
+                { id: 'stage', label: '3D Hologram Stage', icon: Sparkles },
+                { id: 'podcasts', label: 'Global Podcasts', icon: Mic2 },
+                { id: 'growth', label: 'Growth & Focus', icon: Rocket },
+              ].map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setActiveTab(item.id as NavTab)}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                      active
+                        ? 'text-black shadow-lg font-black'
+                        : 'text-white/70 hover:text-white hover:bg-white/5'
+                    }`}
+                    style={active ? { backgroundColor: theme.primary } : undefined}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Library Section */}
+            <div className="space-y-1 border-t border-white/5 pt-4">
+              <p className="px-3 text-[10px] font-black uppercase tracking-widest text-white/40 mb-2">
+                Your Vault
+              </p>
+              {[
+                { id: 'library', label: 'Saved Library', icon: Library, count: tracks.length },
+                { id: 'downloads', label: 'Offline Tracks', icon: Download, count: tracks.filter(t => t.downloaded).length },
+                { id: 'wrap', label: 'Sonic Wrap', icon: Trophy },
+              ].map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setActiveTab(item.id as NavTab)}
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                      active
+                        ? 'text-black shadow-lg font-black'
+                        : 'text-white/70 hover:text-white hover:bg-white/5'
+                    }`}
+                    style={active ? { backgroundColor: theme.primary } : undefined}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span>{item.label}</span>
+                    </div>
+                    {item.id === 'wrap' && showWrapBadge && (
+                      <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+                    )}
+                    {item.count !== undefined && item.count > 0 && (
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${active ? 'bg-black/30 text-black' : 'bg-white/10 text-white/60'}`}>
+                        {item.count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Tools Section */}
+            <div className="space-y-1 border-t border-white/5 pt-4">
+              <p className="px-3 text-[10px] font-black uppercase tracking-widest text-white/40 mb-2">
+                Tools
+              </p>
+              <button
+                onClick={() => setAudioLabOpen(true)}
+                className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-white/70 hover:text-white hover:bg-white/5 transition cursor-pointer"
+              >
+                <Sliders className="w-4 h-4 shrink-0 text-cyan-400" />
+                <span>6-Band Audio Lab</span>
+              </button>
+              <button
+                onClick={() => setActiveTab('privacy')}
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  activeTab === 'privacy'
+                    ? 'text-black shadow-lg'
+                    : 'text-white/70 hover:text-white hover:bg-white/5'
+                }`}
+                style={activeTab === 'privacy' ? { backgroundColor: theme.primary } : undefined}
+              >
+                <Shield className="w-4 h-4 shrink-0" />
+                <span>Zero-Data Privacy</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Mini Now Playing Preview at Bottom of Sidebar */}
+          {currentTrack.id !== 'idle-placeholder' && (
+            <div
+              onClick={() => setActiveTab('stage')}
+              className="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center gap-3 cursor-pointer hover:bg-white/10 transition group"
+            >
+              <TrackArtwork
+                artworkUrl={currentTrack.artworkUrl}
+                title={currentTrack.title}
+                coverGradient={currentTrack.coverGradient}
+                coverEmoji={currentTrack.coverEmoji}
+                className="w-10 h-10 rounded-xl shrink-0 shadow-md"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-white truncate group-hover:text-cyan-300">
+                  {currentTrack.title}
+                </p>
+                <p className="text-[11px] text-white/50 truncate">{currentTrack.artist}</p>
+              </div>
+              <Sparkles className="w-3.5 h-3.5 text-cyan-300 shrink-0 opacity-70 group-hover:opacity-100" />
+            </div>
+          )}
+        </aside>
+
+        {/* Main Content Area */}
+        <main className="relative z-10 flex-1 overflow-y-auto p-4 md:p-6 min-w-0">
         {activeTab === 'stage' && (
           <div className="max-w-7xl mx-auto h-full flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1082,10 +1220,12 @@ export function App() {
               isSyncingMarket={isSyncingMarket}
               lastSyncedAt={lastSyncedAt}
               currentTrackId={currentTrack.id}
+              isPlaying={isPlaying}
               onSearch={handleGlobalSearch}
               onSyncMarket={() => syncMarketReleases(selectedRegion)}
               onPlayTrack={(t) => void playTrack(t)}
               onSaveToLibrary={handleSaveToLibrary}
+              onAddToQueue={(id) => setUpNextIds((q) => [...q, id])}
             />
           </div>
         )}
@@ -1321,24 +1461,53 @@ export function App() {
             />
           </div>
         )}
-      </main>
+        </main>
+      </div>
 
-      {/* Bottom Persistent RGB Player Bar */}
-      <footer className="relative z-20 h-20 px-4 md:px-6 border-t border-white/10 bg-[#070811]/95 backdrop-blur-xl flex items-center justify-between gap-4 shrink-0">
+      {/* Bottom Persistent Spotify & SoundCloud Hybrid Player Bar */}
+      <footer className="relative z-20 h-24 px-4 md:px-6 border-t border-white/10 bg-[#070811]/95 backdrop-blur-xl flex items-center justify-between gap-4 shrink-0">
+        {/* Left: Track Info & Heart Like */}
         <div className="flex items-center gap-3 min-w-0 w-1/4">
-          <TrackArtwork
-            artworkUrl={currentTrack.artworkUrl}
-            title={currentTrack.title}
-            coverGradient={currentTrack.coverGradient}
-            coverEmoji={currentTrack.coverEmoji}
-            className="w-12 h-12 rounded-xl"
-          />
+          <div className="relative group shrink-0">
+            <TrackArtwork
+              artworkUrl={currentTrack.artworkUrl}
+              title={currentTrack.title}
+              coverGradient={currentTrack.coverGradient}
+              coverEmoji={currentTrack.coverEmoji}
+              className="w-12 h-12 rounded-xl shadow-lg"
+            />
+            <button
+              onClick={() => setActiveTab('stage')}
+              className="absolute inset-0 bg-black/50 rounded-xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+              title="Open 3D Hologram Stage"
+            >
+              <Sparkles className="w-4 h-4 text-cyan-300" />
+            </button>
+          </div>
+
           <div className="min-w-0 hidden sm:block">
-            <p className="text-sm font-bold text-white truncate" title={currentTrack.title}>
-              {currentTrack.title}
-            </p>
+            <div className="flex items-center gap-2">
+              <p
+                onClick={() => setActiveTab('stage')}
+                className="text-sm font-bold text-white truncate hover:underline cursor-pointer"
+                title={currentTrack.title}
+              >
+                {currentTrack.title}
+              </p>
+              <button
+                onClick={() => void handleToggleLike(currentTrack)}
+                className="p-1 text-white/40 hover:text-rose-400 transition cursor-pointer shrink-0"
+                title={currentTrack.liked ? 'Remove from Liked' : 'Like'}
+              >
+                <Heart
+                  className={`w-3.5 h-3.5 ${
+                    currentTrack.liked ? 'fill-rose-500 text-rose-500' : ''
+                  }`}
+                />
+              </button>
+            </div>
             <p className="text-xs text-white/55 truncate" title={currentTrack.artist}>
-              {currentTrack.artist} • {computePlaybackBadge(currentTrack, playbackSource)}
+              {currentTrack.artist} • <span className="text-emerald-400 font-semibold">{computePlaybackBadge(currentTrack, playbackSource)}</span>
             </p>
             {playerNotice && (
               <p className="text-[10px] text-amber-300/90 truncate" title={playerNotice}>
@@ -1348,7 +1517,8 @@ export function App() {
           </div>
         </div>
 
-        <div className="flex-1 max-w-xl flex flex-col items-center gap-1.5">
+        {/* Center: Transport Controls + SoundCloud Interactive Waveform Scrubber */}
+        <div className="flex-1 max-w-2xl flex flex-col items-center gap-1">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setShuffle((s) => !s)}
@@ -1425,7 +1595,7 @@ export function App() {
                   setDanceIntensity(1.0);
                 }
               }}
-              className={`hidden sm:flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer ${
+              className={`hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer ${
                 djVibes
                   ? 'bg-fuchsia-500/25 border-fuchsia-400 text-fuchsia-200 animate-pulse'
                   : 'bg-white/5 border-white/10 text-white/60 hover:text-white'
@@ -1436,37 +1606,72 @@ export function App() {
             </button>
           </div>
 
-          <div className="w-full flex items-center gap-2.5">
-            <span className="text-[11px] font-mono text-white/50 w-9 text-right">
+          {/* SoundCloud Interactive Waveform Scrubber */}
+          <div className="w-full flex items-center gap-3">
+            <span className="text-[11px] font-mono font-medium text-white/60 w-10 text-right shrink-0">
               {formatTime(currentTime)}
             </span>
-            <input
-              type="range"
-              min={0}
-              max={duration || 1}
-              step={0.1}
-              value={Math.min(currentTime, duration || 1)}
-              onChange={(e) => seekTo(parseFloat(e.target.value))}
-              className="flex-1 h-1.5 rounded-full appearance-none bg-white/15 cursor-pointer accent-cyan-400"
-            />
-            <span className="text-[11px] font-mono text-white/50 w-9">
+            <div className="flex-1 min-w-0">
+              <SoundCloudWaveform
+                currentTime={currentTime}
+                duration={duration}
+                onSeek={seekTo}
+                theme={theme}
+                isPlaying={isPlaying}
+                trackId={currentTrack.id}
+              />
+            </div>
+            <span className="text-[11px] font-mono font-medium text-white/60 w-10 shrink-0">
               {formatTime(duration)}
             </span>
           </div>
         </div>
 
-        <div className="hidden md:flex items-center justify-end gap-2 w-1/4">
+        {/* Right Controls: Lyrics, Video, Snip, Volume */}
+        <div className="hidden md:flex items-center justify-end gap-2.5 w-1/4">
+          <button
+            onClick={() => {
+              setActiveTab('stage');
+              setRightPanel('lyrics');
+            }}
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-xs text-white/70 hover:text-white transition cursor-pointer"
+            title="Open Live Synced Lyrics"
+          >
+            <Mic2 className="w-3.5 h-3.5 text-cyan-300" />
+            <span className="hidden xl:inline">Lyrics</span>
+          </button>
+
+          {playbackSource === 'youtube' && (
+            <button
+              onClick={() => {
+                const next = !showStageVideo;
+                setShowStageVideo(next);
+                youtubeBridge.setVideoVisible(next);
+              }}
+              className={`p-2 rounded-xl border transition cursor-pointer ${
+                showStageVideo
+                  ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200'
+                  : 'bg-white/5 border-white/10 text-white/60 hover:text-white'
+              }`}
+              title={showStageVideo ? 'Hide Video' : 'Pop-up Music Video'}
+            >
+              <Tv className="w-4 h-4" />
+            </button>
+          )}
+
           <button
             onClick={() => {
               const start = Math.max(0, currentTime - 30);
               setSnipToast(`Snipped ${formatTime(start)} – ${formatTime(currentTime)} of "${currentTrack.title}"`);
               setTimeout(() => setSnipToast(null), 3500);
             }}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-[11px] font-semibold text-cyan-300 cursor-pointer"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-[11px] font-semibold text-cyan-300 cursor-pointer"
             title="Snip last 30s"
           >
-            <Scissors className="w-3 h-3" /> Snip 30s
+            <Scissors className="w-3 h-3" />
+            <span className="hidden xl:inline">Snip</span>
           </button>
+
           <button
             onClick={() => {
               const nextMuted = !muted;
@@ -1489,7 +1694,7 @@ export function App() {
               setMuted(v === 0);
               audioEngine.setVolume(v);
             }}
-            className="w-24 h-1.5 rounded-full appearance-none bg-white/15 cursor-pointer accent-cyan-400"
+            className="w-20 lg:w-24 h-1.5 rounded-full appearance-none bg-white/15 cursor-pointer accent-cyan-400"
           />
         </div>
       </footer>
