@@ -50,6 +50,7 @@ import {
   CameraPreset,
   HologramStage3D,
   QualityLevel,
+  StageEnvironment,
   Visualizer3DMode,
 } from './stage/HologramStage3D';
 import { VIBE_THEMES } from './data/builtInTracks';
@@ -109,6 +110,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('discover');
   const [rightPanel, setRightPanel] = useState<'lyrics' | 'intel' | 'comments'>('lyrics');
   const [stageEngine, setStageEngine] = useState<'3d' | '2d' | 'vinyl'>('3d');
+  const [stageEnv, setStageEnv] = useState<StageEnvironment>('concert');
   const [visualizer3D, setVisualizer3D] = useState<Visualizer3DMode>('ring');
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('front');
   const [quality, setQuality] = useState<QualityLevel>('med');
@@ -149,6 +151,13 @@ export function App() {
     return tracks.find((t) => t.id === currentTrackId) || marketTracks[0] || EMPTY_PLACEHOLDER_TRACK;
   }, [tracks, externalTrack, currentTrackId, marketTracks]);
 
+  const galleryArtworks = useMemo(() => {
+    const list = [...marketTracks, ...tracks]
+      .map((t) => t.artworkUrl)
+      .filter((url): url is string => Boolean(url));
+    return Array.from(new Set(list)).slice(0, 8);
+  }, [marketTracks, tracks]);
+
   useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty('--rgb-primary', theme.primary);
@@ -162,10 +171,18 @@ export function App() {
       try {
         const storedTracks = await getAllStoredTracks();
         if (storedTracks.length > 0) {
-          setTracks(storedTracks.filter((t) => !t.id.startsWith('lora-')));
+          // Permanently purge any leftover demo tracks from DB
+          const loraTracks = storedTracks.filter((t) => t.id.startsWith('lora-'));
+          for (const lt of loraTracks) {
+            void deleteAudioBlob(lt.id);
+          }
+          const validTracks = storedTracks.filter((t) => !t.id.startsWith('lora-'));
+          setTracks(validTracks);
         }
         const evs = await getAllListeningEvents();
-        setEvents(evs);
+        // Filter out any demo events
+        const realEvents = evs.filter((e) => !e.trackId.startsWith('lora-'));
+        setEvents(realEvents);
       } catch {
         // Ignore
       }
@@ -841,6 +858,17 @@ export function App() {
                       </button>
                     ))}
                     <select
+                      value={stageEnv}
+                      onChange={(e) => setStageEnv(e.target.value as StageEnvironment)}
+                      className="bg-white/5 border border-white/15 rounded-full px-2.5 py-1 text-xs text-white cursor-pointer"
+                    >
+                      <option value="concert" className="bg-[#0b0c16]">Stage: Concert</option>
+                      <option value="club" className="bg-[#0b0c16]">Stage: Club</option>
+                      <option value="lofi" className="bg-[#0b0c16]">Stage: Lo-Fi</option>
+                      <option value="studio" className="bg-[#0b0c16]">Stage: Studio</option>
+                      <option value="galaxy" className="bg-[#0b0c16]">Stage: Galaxy</option>
+                    </select>
+                    <select
                       value={cameraPreset}
                       onChange={(e) => setCameraPreset(e.target.value as CameraPreset)}
                       className="bg-white/5 border border-white/15 rounded-full px-2.5 py-1 text-xs text-white cursor-pointer"
@@ -940,6 +968,8 @@ export function App() {
                     artist={currentTrack.artist}
                     trackTitle={currentTrack.title}
                     artworkUrl={currentTrack.artworkUrl}
+                    galleryArtworks={galleryArtworks}
+                    stageEnv={stageEnv}
                     activeLyric={
                       [...currentTrack.lyrics].reverse().find((l) => currentTime >= l.time)?.text || ''
                     }

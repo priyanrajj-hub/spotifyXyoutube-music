@@ -8,6 +8,7 @@ import { ArtistAvatarConfig, resolveArtistAvatar } from './avatarRegistry';
 import { VibeTheme } from '../types';
 
 export type Visualizer3DMode = 'ring' | 'tunnel' | 'galaxy' | 'rain';
+export type StageEnvironment = 'concert' | 'club' | 'lofi' | 'studio' | 'galaxy';
 export type CameraPreset = 'front' | 'cinematic' | 'top';
 export type QualityLevel = 'low' | 'med' | 'high';
 
@@ -17,9 +18,11 @@ interface HologramStage3DProps {
   artist: string;
   trackTitle: string;
   artworkUrl?: string;
+  galleryArtworks?: string[];
   activeLyric: string;
   theme: VibeTheme;
   visualizerMode: Visualizer3DMode;
+  stageEnv?: StageEnvironment;
   cameraPreset: CameraPreset;
   quality: QualityLevel;
   danceIntensity: number;
@@ -108,21 +111,33 @@ interface SceneContentProps {
   bpm: number;
   avatar: ArtistAvatarConfig;
   artworkUrl?: string;
+  galleryArtworks: string[];
   activeLyric: string;
   visualizerMode: Visualizer3DMode;
+  stageEnv: StageEnvironment;
   danceIntensity: number;
   reducedMotion: boolean;
   quality: QualityLevel;
   onFpsSample: (fps: number, state: DanceState, liveBpm: number) => void;
 }
 
+const ENV_BG: Record<StageEnvironment, string> = {
+  concert: '#04050a',
+  club: '#080312',
+  lofi: '#120b09',
+  studio: '#070a10',
+  galaxy: '#02030d',
+};
+
 const SceneContent: React.FC<SceneContentProps> = ({
   isPlaying,
   bpm,
   avatar,
   artworkUrl,
+  galleryArtworks,
   activeLyric,
   visualizerMode,
+  stageEnv,
   danceIntensity,
   reducedMotion,
   quality,
@@ -304,15 +319,65 @@ const SceneContent: React.FC<SceneContentProps> = ({
 
   return (
     <>
-      <color attach="background" args={['#04050a']} />
-      <fog attach="fog" args={['#04050a', 7, 19]} />
-      <ambientLight intensity={0.55} />
-      <pointLight position={[0, 4.2, 2.5]} intensity={2.4} color={primaryColor} />
+      <color attach="background" args={[ENV_BG[stageEnv]]} />
+      <fog attach="fog" args={[ENV_BG[stageEnv], 7, 20]} />
+      <ambientLight intensity={stageEnv === 'lofi' ? 0.7 : 0.55} />
+      <pointLight position={[0, 4.2, 2.5]} intensity={2.5} color={stageEnv === 'lofi' ? '#f59e0b' : primaryColor} />
       <pointLight position={[-3, 2.5, -2]} intensity={1.8} color={secondaryColor} />
-      <pointLight position={[3, 2.5, -2]} intensity={1.5} color={primaryColor} />
+      <pointLight position={[3, 2.5, -2]} intensity={1.6} color={primaryColor} />
 
       <CameraRig preset="front" />
       <OrbitControls enableDamping dampingFactor={0.07} minDistance={2.8} maxDistance={9.5} />
+
+      {/* Stage-Specific 3D Architecture */}
+      {stageEnv === 'concert' && (
+        <mesh position={[0, 1.8, -2.8]}>
+          <torusGeometry args={[2.9, 0.045, 12, 64, Math.PI]} />
+          <meshStandardMaterial color={avatar.colorTheme} emissive={avatar.colorTheme} emissiveIntensity={1.2} />
+        </mesh>
+      )}
+      {stageEnv === 'club' && (
+        <mesh position={[0, 3.2, 0]} rotation={[0.4, 0.4, 0]}>
+          <icosahedronGeometry args={[0.35, 1]} />
+          <meshStandardMaterial color="#ffffff" emissive={avatar.secondaryColor} emissiveIntensity={1.4} wireframe />
+        </mesh>
+      )}
+      {stageEnv === 'studio' && (
+        <>
+          <mesh position={[-2.6, 1.1, -1.6]}>
+            <boxGeometry args={[0.45, 0.9, 0.45]} />
+            <meshStandardMaterial color="#18181b" metalness={0.5} roughness={0.3} />
+          </mesh>
+          <mesh position={[2.6, 1.1, -1.6]}>
+            <boxGeometry args={[0.45, 0.9, 0.45]} />
+            <meshStandardMaterial color="#18181b" metalness={0.5} roughness={0.3} />
+          </mesh>
+        </>
+      )}
+      {stageEnv === 'galaxy' && (
+        <mesh position={[0, 1.8, -2.5]} rotation={[0.7, 0.3, 0]}>
+          <torusGeometry args={[2.6, 0.03, 8, 80]} />
+          <meshBasicMaterial color={avatar.secondaryColor} transparent opacity={0.55} />
+        </mesh>
+      )}
+
+      {/* Floating 3D Album Gallery Arc */}
+      {galleryArtworks.slice(0, 4).map((url, idx) => {
+        const x = idx < 2 ? -2.4 + idx * 0.75 : 1.65 + (idx - 2) * 0.75;
+        const z = -2.0 - (idx % 2) * 0.45;
+        return (
+          <mesh key={url + idx} position={[x, 2.35 + (idx % 2) * 0.28, z]} rotation={[0, x * -0.18, 0]}>
+            <boxGeometry args={[0.55, 0.55, 0.04]} />
+            <meshStandardMaterial
+              color={idx % 2 === 0 ? avatar.colorTheme : avatar.secondaryColor}
+              emissive={idx % 2 === 0 ? avatar.colorTheme : avatar.secondaryColor}
+              emissiveIntensity={0.55}
+              transparent
+              opacity={0.75}
+            />
+          </mesh>
+        );
+      })}
 
       {/* Crisp Glass Concert Grid Floor */}
       <gridHelper args={[24, 36, avatar.colorTheme, '#15182c']} position={[0, 0, 0]} />
@@ -567,9 +632,11 @@ export const HologramStage3D: React.FC<HologramStage3DProps> = ({
   artist,
   trackTitle,
   artworkUrl,
+  galleryArtworks = [],
   activeLyric,
   theme,
   visualizerMode,
+  stageEnv = 'concert',
   cameraPreset,
   quality,
   danceIntensity,
@@ -602,8 +669,10 @@ export const HologramStage3D: React.FC<HologramStage3DProps> = ({
           bpm={bpm}
           avatar={avatar}
           artworkUrl={artworkUrl}
+          galleryArtworks={galleryArtworks}
           activeLyric={activeLyric}
           visualizerMode={visualizerMode}
+          stageEnv={stageEnv}
           danceIntensity={danceIntensity}
           reducedMotion={reducedMotion}
           quality={quality}
