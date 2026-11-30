@@ -1517,7 +1517,15 @@ export function App() {
               </button>
             </div>
             <p className="text-xs text-white/55 truncate" title={currentTrack.artist}>
-              {currentTrack.artist} • <span className="text-emerald-400 font-semibold">{computePlaybackBadge(currentTrack, playbackSource)}</span>
+              {currentTrack.artist} •{' '}
+              <span className="text-emerald-400 font-semibold">
+                {currentTrack.id === 'idle-placeholder'
+                  ? 'Ready to Stream'
+                  : computePlaybackBadge(
+                      currentTrack,
+                      playbackSource === 'youtube' ? 'youtube' : currentTrack.isPodcast ? 'audio' : 'youtube'
+                    )}
+              </span>
             </p>
             {playerNotice && (
               <p className="text-[10px] text-amber-300/90 truncate" title={playerNotice}>
