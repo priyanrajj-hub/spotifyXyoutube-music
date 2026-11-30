@@ -11,6 +11,7 @@ declare global {
           events?: {
             onReady?: (e: { target: YTPlayer }) => void;
             onStateChange?: (e: { data: number }) => void;
+            onError?: (e: { data: number }) => void;
           };
         }
       ) => YTPlayer;
@@ -22,6 +23,7 @@ declare global {
 
 interface YTPlayer {
   loadVideoById(id: string): void;
+  loadPlaylist(opts: { listType: string; list: string; index?: number }): void;
   playVideo(): void;
   pauseVideo(): void;
   seekTo(seconds: number, allowSeekAhead: boolean): void;
@@ -36,6 +38,7 @@ class YouTubeEmbedBridge {
   private player: YTPlayer | null = null;
   private readyPromise: Promise<YTPlayer> | null = null;
   private onEndedCb: (() => void) | null = null;
+  private currentQuery: string | null = null;
 
   public setOnEnded(cb: () => void) {
     this.onEndedCb = cb;
@@ -47,12 +50,13 @@ class YouTubeEmbedBridge {
     if (visible) {
       el.style.opacity = '1';
       el.style.pointerEvents = 'auto';
-      el.style.width = '320px';
-      el.style.height = '180px';
+      el.style.width = '360px';
+      el.style.height = '200px';
       el.style.bottom = '96px';
       el.style.right = '24px';
       el.style.border = '2px solid #00f5d4';
-      el.style.boxShadow = '0 0 28px rgba(0, 245, 212, 0.45)';
+      el.style.boxShadow = '0 0 32px rgba(0, 245, 212, 0.45)';
+      el.style.borderRadius = '16px';
     } else {
       el.style.opacity = '0.01';
       el.style.pointerEvents = 'none';
@@ -93,15 +97,34 @@ class YouTubeEmbedBridge {
         const p = new window.YT!.Player(inner, {
           height: '112',
           width: '200',
-          playerVars: { autoplay: 1, controls: 1, playsinline: 1 },
+          playerVars: {
+            autoplay: 1,
+            controls: 1,
+            playsinline: 1,
+            origin: window.location.origin,
+            enablejsapi: 1,
+            rel: 0,
+          },
           events: {
             onReady: () => {
               this.player = p;
               resolve(p);
             },
             onStateChange: (ev) => {
+              // 0 is ENDED
               if (ev.data === 0 && this.onEndedCb) {
                 this.onEndedCb();
+              }
+            },
+            onError: (err) => {
+              console.warn('YouTube IFrame player error code:', err?.data);
+              // Fallback to search playlist if video ID had embed restrictions
+              if (this.currentQuery && err?.data && (err.data === 101 || err.data === 150)) {
+                try {
+                  p.loadPlaylist({ listType: 'search', list: this.currentQuery });
+                } catch {
+                  // ignore
+                }
               }
             },
           },
@@ -112,19 +135,35 @@ class YouTubeEmbedBridge {
         mount();
       } else {
         window.onYouTubeIframeAPIReady = mount;
-        const script = document.createElement('script');
-        script.src = 'https://www.youtube.com/iframe_api';
-        document.head.appendChild(script);
+        if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
+          const script = document.createElement('script');
+          script.src = 'https://www.youtube.com/iframe_api';
+          document.head.appendChild(script);
+        }
       }
     });
 
     return this.readyPromise;
   }
 
-  public async play(videoId: string): Promise<void> {
+  public async play(videoId: string, fallbackQuery?: string): Promise<void> {
+    this.currentQuery = fallbackQuery || null;
     const p = await this.ensurePlayer();
     p.loadVideoById(videoId);
     p.playVideo();
+  }
+
+  public async playSearch(query: string): Promise<void> {
+    this.currentQuery = query;
+    const p = await this.ensurePlayer();
+    try {
+      if (typeof p.loadPlaylist === 'function') {
+        p.loadPlaylist({ listType: 'search', list: query });
+        p.playVideo();
+      }
+    } catch {
+      // ignore
+    }
   }
 
   public pause(): void {

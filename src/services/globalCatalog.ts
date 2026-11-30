@@ -7,20 +7,143 @@ export interface LanguageRegion {
   label: string;
   country: string;
   query: string;
+  curatedSoundtracks?: string[];
 }
 
 export const LANGUAGE_REGIONS: LanguageRegion[] = [
-  { id: 'global', label: '🌍 Global (US/GB)', country: 'US', query: 'rss-chart' },
-  { id: 'tamil', label: '🎶 Tamil (IN)', country: 'IN', query: 'Anirudh Ravichander' },
-  { id: 'hindi', label: '🇮🇳 Hindi (IN)', country: 'IN', query: 'Arijit Singh' },
-  { id: 'telugu', label: '✨ Telugu (IN)', country: 'IN', query: 'Thaman S' },
-  { id: 'malayalam', label: '🌴 Malayalam (IN)', country: 'IN', query: 'Sushin Shyam' },
+  {
+    id: 'global',
+    label: '🌍 Global (US/GB)',
+    country: 'US',
+    query: 'rss-chart',
+    curatedSoundtracks: [
+      'Lady Gaga Bruno Mars Die With A Smile',
+      'Billie Eilish Birds Of A Feather',
+      'Sabrina Carpenter Espresso',
+      'The Weeknd Dancing In The Flames',
+      'Kendrick Lamar Not Like Us',
+      'Taylor Swift Fortnight',
+      'Post Malone I Had Some Help',
+      'Chappell Roan Good Luck Babe',
+      'Benson Boone Beautiful Things',
+      'Hozier Too Sweet',
+    ],
+  },
+  {
+    id: 'tamil',
+    label: '🎶 Tamil (IN)',
+    country: 'IN',
+    query: 'tamil hits',
+    curatedSoundtracks: [
+      'Naa Ready Leo Anirudh',
+      'Chuttamalle Devara Anirudh',
+      'Hukum Jailer Anirudh',
+      'Porkanda Singam Vikram Anirudh',
+      'Vaathi Coming Master Anirudh',
+      'Hey Minnale Amaran GV Prakash',
+      'Whistle Podu The Greatest Of All Time',
+      'Manasilaayo Vettaiyan Anirudh',
+      'Arabic Kuthu Beast Anirudh',
+      'Selfie Pulla Kaththi Anirudh',
+      'Badass Leo Anirudh',
+      'Kaavaalaa Jailer Anirudh',
+    ],
+  },
+  {
+    id: 'hindi',
+    label: '🇮🇳 Hindi (IN)',
+    country: 'IN',
+    query: 'bollywood hits',
+    curatedSoundtracks: [
+      'Aaj Ki Raat Stree 2',
+      'Arjan Vailly Animal',
+      'Chaleya Jawan Arijit',
+      'Lutt Putt Gaya Dunki Arijit',
+      'Angaaron Pushpa 2 Shreya',
+      'Ami Je Tomar 3.0 Bhool Bhulaiyaa 3 Arijit',
+      'Sher Khul Gaye Fighter',
+      'Tum Hi Ho Aashiqui 2 Arijit',
+      'Bekhayali Kabir Singh Sachet',
+      'Kesariya Brahmastra Arijit',
+    ],
+  },
+  {
+    id: 'telugu',
+    label: '✨ Telugu (IN)',
+    country: 'IN',
+    query: 'telugu hits',
+    curatedSoundtracks: [
+      'Pushpa Pushpa Pushpa 2 Devi Sri Prasad',
+      'Fear Song Devara Anirudh',
+      'Theme of Kalki Kalki 2898 AD Santhosh Narayanan',
+      'Sooreede Salaar Ravi Basrur',
+      'Naatu Naatu RRR Keeravani',
+      'Kurchi Madathapetti Guntur Kaaram Thaman S',
+      'Samajavaragamana Ala Vaikunthapurramuloo',
+      'Boss Party Waltair Veerayya',
+      'Garam Garam Saripodhaa Sanivaaram',
+    ],
+  },
+  {
+    id: 'malayalam',
+    label: '🌴 Malayalam (IN)',
+    country: 'IN',
+    query: 'malayalam hits',
+    curatedSoundtracks: [
+      'Kuthanthram Manjummel Boys Sushin Shyam',
+      'Illuminati Aavesham Sushin Shyam',
+      'Mini Maharani Premalu Vishnu Vijay',
+      'Aadithyan Bramayugam Christo Xavier',
+      'Periyone The Goat Life AR Rahman',
+      'Neela Nilave RDX Jakes Bejoy',
+    ],
+  },
+  {
+    id: 'punjabi',
+    label: '🔥 Punjabi (IN)',
+    country: 'IN',
+    query: 'punjabi hits',
+    curatedSoundtracks: [
+      'Tauba Tauba Karan Aujla',
+      'Naina Diljit Dosanjh',
+      'With You AP Dhillon',
+      '295 Sidhu Moose Wala',
+      'Cheques Shubh',
+      'Softly Karan Aujla',
+      'Lover Diljit Dosanjh',
+    ],
+  },
+  {
+    id: 'kpop',
+    label: '🇰🇷 Korean (KR)',
+    country: 'KR',
+    query: 'kpop hits',
+    curatedSoundtracks: [
+      'APT ROSE Bruno Mars',
+      'Seven BTS Jungkook',
+      'Chk Chk Boom Stray Kids',
+      'Supernatural NewJeans',
+      'Supernova aespa',
+      'Crazy LE SSERAFIM',
+      'Magnetic ILLIT',
+    ],
+  },
+  {
+    id: 'jpop',
+    label: '🇯🇵 Japanese (JP)',
+    country: 'JP',
+    query: 'jpop hits',
+    curatedSoundtracks: [
+      'Bling Bang Bang Born Creepy Nuts',
+      'Idol YOASOBI',
+      'Kick Back Kenshi Yonezu',
+      'Shinunoga E-Wa Fujii Kaze',
+      'Show Ado',
+    ],
+  },
   { id: 'kannada', label: '💛 Kannada (IN)', country: 'IN', query: 'Kannada' },
   { id: 'bengali', label: '🎵 Bengali (IN)', country: 'IN', query: 'Anupam Roy' },
-  { id: 'punjabi', label: '🔥 Punjabi (IN)', country: 'IN', query: 'Diljit Dosanjh' },
   { id: 'marathi', label: '🟠 Marathi (IN)', country: 'IN', query: 'Ajay-Atul' },
-  { id: 'kpop', label: '🇰🇷 Korean (KR)', country: 'KR', query: 'rss-chart' },
-  { id: 'jpop', label: '🇯🇵 Japanese (JP)', country: 'JP', query: 'rss-chart' },
   { id: 'mandarin', label: '🇨🇳 Mandarin (TW/CN)', country: 'TW', query: 'rss-chart' },
   { id: 'cantonese', label: '🇭🇰 Cantonese (HK)', country: 'HK', query: 'rss-chart' },
   { id: 'arabic', label: '🌙 Arabic (SA/AE)', country: 'AE', query: 'rss-chart' },
@@ -126,7 +249,7 @@ function mapItunesSong(item: ItunesSong, languageLabel = 'Global'): Track | null
     bpm: 120,
     coverGradient: 'from-fuchsia-500 via-violet-600 to-cyan-500',
     coverEmoji: '🌍',
-    artworkUrl: item.artworkUrl100?.replace('100x100bb', '400x400bb'),
+    artworkUrl: item.artworkUrl100?.replace('100x100bb', '600x600bb'),
     language: languageLabel,
     providerName: 'iTunes',
     sourceType: 'url',
@@ -137,7 +260,7 @@ function mapItunesSong(item: ItunesSong, languageLabel = 'Global'): Track | null
     sizeBytes: 0,
     addedAt: item.releaseDate ? new Date(item.releaseDate).getTime() : Date.now(),
   };
-  track.playbackBadge = computePlaybackBadge(track);
+  track.playbackBadge = computePlaybackBadge(track, 'youtube');
   return track;
 }
 
@@ -149,8 +272,30 @@ export async function fetchMarketNewReleases(regionId = 'global'): Promise<Track
   const region = LANGUAGE_REGIONS.find((r) => r.id === regionId) || LANGUAGE_REGIONS[0];
   const results: Track[] = [];
 
-  // 1. Official Real-Time Country Top Songs RSS -> batch lookup for previewUrl & true trackTimeMillis
-  if (region.query === 'rss-chart') {
+  // 1. Parallel fetch for curated blockbuster soundtracks to guarantee diverse, high-res artwork
+  if (region.curatedSoundtracks && region.curatedSoundtracks.length > 0) {
+    const promises = region.curatedSoundtracks.map((soundtrack) =>
+      fetch(
+        `https://itunes.apple.com/search?term=${encodeURIComponent(
+          soundtrack
+        )}&country=${region.country}&media=music&entity=song&limit=1`
+      )
+        .then((r) => r.json())
+        .catch(() => null)
+    );
+    const settled = await Promise.allSettled(promises);
+    for (const res of settled) {
+      if (res.status === 'fulfilled' && Array.isArray(res.value?.results)) {
+        for (const item of res.value.results as ItunesSong[]) {
+          const mapped = mapItunesSong(item, region.label);
+          if (mapped) results.push(mapped);
+        }
+      }
+    }
+  }
+
+  // 2. Official Real-Time Country Top Songs RSS -> batch lookup
+  if (region.query === 'rss-chart' || results.length < 8) {
     try {
       const cc = region.country.toLowerCase();
       const rssRes = await fetch(`https://itunes.apple.com/${cc}/rss/topsongs/limit=25/json`).then((r) =>
@@ -318,22 +463,20 @@ function cleanAndRankTracks(tracks: Track[], query: string): Track[] {
     }
   }
 
-  // 4. Cap identical artwork URLs to max 2 per feed so compilation covers never flood the grid
+  // 4. Strictly cap identical artwork URLs to max 1 per feed so compilation covers never flood the grid
   const artCount = new Map<string, number>();
   const primary: Track[] = [];
-  const overflow: Track[] = [];
   for (const t of deduped) {
     const art = t.artworkUrl || '';
     const count = art ? artCount.get(art) || 0 : 0;
-    if (art && count >= 2) {
-      overflow.push(t);
-    } else {
-      if (art) artCount.set(art, count + 1);
-      primary.push(t);
+    if (art && count >= 1) {
+      continue; // Skip duplicate compilation album artwork completely!
     }
+    if (art) artCount.set(art, count + 1);
+    primary.push(t);
   }
 
-  return [...primary, ...overflow];
+  return primary;
 }
 
 /**
@@ -529,11 +672,23 @@ export async function fetchPodcastEpisodes(show: PodcastShow): Promise<Track[]> 
 
   // 1. Fast backend RSS parser (up to 30 episodes + true itunes:duration)
   try {
-    const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
-    const backendResp = await fetch(
-      `${apiBase}/api/podcasts/episodes?feed_url=${encodeURIComponent(show.feedUrl)}&show_title=${encodeURIComponent(show.title)}&author=${encodeURIComponent(show.author)}&artwork=${encodeURIComponent(show.artworkUrl)}`
-    );
-    if (backendResp.ok) {
+    const isLocal =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+    const apiBase =
+      import.meta.env.VITE_API_BASE_URL || (isLocal ? 'http://localhost:8000' : '');
+    let backendResp = await fetch(
+      `${apiBase}/api/podcasts/episodes?feed_url=${encodeURIComponent(show.feedUrl)}&show_title=${encodeURIComponent(show.title)}&author=${encodeURIComponent(show.author)}&artwork=${encodeURIComponent(show.artworkUrl)}`,
+      { signal: AbortSignal.timeout(6000) }
+    ).catch(() => null);
+
+    if ((!backendResp || !backendResp.ok) && isLocal) {
+      backendResp = await fetch(
+        `https://aizen-player.vercel.app/api/podcasts/episodes?feed_url=${encodeURIComponent(show.feedUrl)}&show_title=${encodeURIComponent(show.title)}&author=${encodeURIComponent(show.author)}&artwork=${encodeURIComponent(show.artworkUrl)}`,
+        { signal: AbortSignal.timeout(6000) }
+      ).catch(() => null);
+    }
+    if (backendResp && backendResp.ok) {
       const list = await backendResp.json();
       if (Array.isArray(list) && list.length > 0) {
         const mapped: Track[] = list.map((ep: {

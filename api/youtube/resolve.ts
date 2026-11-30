@@ -24,16 +24,17 @@ export default async function handler(req: any, res: any) {
     return res.status(400).json({ error: 'Missing title or artist' });
   }
 
-  const q = `${title} ${artist} official audio`.trim();
+  const cleanTitle = title.replace(/\(.*?\)/g, '').replace(/\[.*?\]/g, '').trim();
+  const q = `${cleanTitle} ${artist} official audio`.trim();
   const ytKey = (typeof process !== 'undefined' && process.env?.YOUTUBE_API_KEY) || '';
 
-  // 1. YouTube Data API v3 if API key is configured in Vercel environment
+  // 1. YouTube Data API v3 if API key is configured
   if (ytKey) {
     try {
       const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(
         q
       )}&type=video&videoCategoryId=10&maxResults=6&key=${ytKey}`;
-      const sResp = await fetch(searchUrl);
+      const sResp = await fetch(searchUrl, { signal: AbortSignal.timeout(4000) });
       if (sResp.ok) {
         const sData: any = await sResp.json();
         const items = sData.items || [];
@@ -42,7 +43,7 @@ export default async function handler(req: any, res: any) {
           const vUrl = `https://www.googleapis.com/youtube/v3/videos?part=contentDetails,snippet&id=${ids.join(
             ','
           )}&key=${ytKey}`;
-          const vResp = await fetch(vUrl);
+          const vResp = await fetch(vUrl, { signal: AbortSignal.timeout(4000) });
           if (vResp.ok) {
             const vData: any = await vResp.json();
             let bestId: string | null = null;
@@ -94,6 +95,7 @@ export default async function handler(req: any, res: any) {
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         'Accept-Language': 'en-US,en;q=0.9',
       },
+      signal: AbortSignal.timeout(5000),
     });
     if (ytResp.ok) {
       const html = await ytResp.text();
@@ -108,7 +110,32 @@ export default async function handler(req: any, res: any) {
       }
     }
   } catch {
-    // ignore
+    // fall through
+  }
+
+  // 3. Fast Invidious / Piped Mirror fallback
+  const mirrors = [
+    `https://yt.chocolatemoo53.com/api/v1/search?q=${encodeURIComponent(q)}&type=video`,
+    `https://invidious.nerdvpn.de/api/v1/search?q=${encodeURIComponent(q)}&type=video`,
+    `https://pipedapi.kavin.rocks/search?q=${encodeURIComponent(q)}&filter=videos`,
+  ];
+
+  for (const mirror of mirrors) {
+    try {
+      const mResp = await fetch(mirror, { signal: AbortSignal.timeout(3500) });
+      if (mResp.ok) {
+        const data = await mResp.json();
+        const items = Array.isArray(data) ? data : data?.items || [];
+        for (const item of items) {
+          const vId = item.videoId || item.id || (item.url ? item.url.replace('/watch?v=', '') : null);
+          if (vId && typeof vId === 'string' && vId.length === 11) {
+            return res.status(200).json({ videoId: vId, source: 'mirror-search' });
+          }
+        }
+      }
+    } catch {
+      // try next mirror
+    }
   }
 
   return res.status(200).json({ videoId: null, source: 'none' });

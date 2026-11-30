@@ -281,15 +281,8 @@ export function App() {
       const resolved = await resolvePlaybackSources(track);
       const best = resolved[0];
 
-      if (best?.tier === 'official-youtube' && best.videoId) {
-        audioEngine.pause();
-        setPlaybackSource('youtube');
-        setPlayerNotice(best.notice || 'YouTube player, YouTube ads may appear');
-        await youtubeBridge.play(best.videoId);
-        youtubeBridge.setVolume(muted ? 0 : volume);
-        setIsPlaying(true);
-        lastTickRef.current = Date.now();
-      } else {
+      if (track.isPodcast || track.sourceType === 'local' || track.id.startsWith('audius-')) {
+        // Full open audio stream (Podcast RSS, local file, or Audius)
         youtubeBridge.pause();
         setPlaybackSource('audio');
         try {
@@ -297,14 +290,31 @@ export function App() {
           audioEngine.setVolume(muted ? 0 : volume);
           setIsPlaying(true);
           lastTickRef.current = Date.now();
-          const badge = computePlaybackBadge(track, 'audio');
-          if (badge === 'PREVIEW 30s') {
-            setPlayerNotice('Playing 30s Preview • Full song stream resolving...');
-          }
         } catch (err) {
-          console.error('Playback error:', err);
+          console.error('Audio playback error:', err);
           setIsPlaying(false);
         }
+      } else {
+        // Official music: ALWAYS stream 100% full song via YouTube official audio engine
+        audioEngine.pause();
+        setPlaybackSource('youtube');
+        setPlayerNotice(best?.notice || 'YouTube Official Audio • 100% Full Song');
+
+        if (best?.videoId) {
+          await youtubeBridge.play(best.videoId, `${track.title} ${track.artist}`);
+        } else {
+          await youtubeBridge.playSearch(`${track.title} ${track.artist}`);
+          // Background resolve specific videoId
+          void resolvePlaybackSources(track).then((updated) => {
+            const found = updated.find((s) => s.tier === 'official-youtube' && s.videoId);
+            if (found?.videoId) {
+              void youtubeBridge.play(found.videoId, `${track.title} ${track.artist}`);
+            }
+          });
+        }
+        youtubeBridge.setVolume(muted ? 0 : volume);
+        setIsPlaying(true);
+        lastTickRef.current = Date.now();
       }
 
       // Auto-fetch live synced lyrics from LRCLIB if missing
